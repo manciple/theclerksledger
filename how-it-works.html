@@ -41,13 +41,13 @@
     <li><b>Publish</b>A spreadsheet ledger and a private dashboard, refreshed each month.</li>
   </ol>
   <h3>What one row of the ledger holds</h3>
-  <div class="tablewrap"><table>
+  <div class="tablewrap"><table class="stack">
     <thead><tr><th>Date</th><th>Payee</th><th class="num">Amount</th><th>Treatment</th><th>Category</th><th>Confidence</th><th>Note</th></tr></thead>
     <tbody>
-      <tr><td>Day 5</td><td>Supermarket A</td><td class="num">84.20</td><td>Spending</td><td>Groceries</td><td><span class="pill">high</span></td><td>Online order, 31 items matched</td></tr>
-      <tr><td>Day 11</td><td>Card repayment</td><td class="num">1,240.00</td><td>Card repayment (excluded)</td><td></td><td><span class="pill">high</span></td><td>Equals last card statement balance</td></tr>
-      <tr><td>Day 16</td><td>Online marketplace</td><td class="num">46.98</td><td>Spending</td><td>Split: Home 27.50, Gifts 19.48</td><td><span class="pill">high</span></td><td>Split from the order email</td></tr>
-      <tr><td>Day 22</td><td>A. Person</td><td class="num">45.00</td><td>Spending</td><td>Uncategorised</td><td><span class="pill low">low</span></td><td>Payment to a person: question raised</td></tr>
+      <tr><td data-label="Date">Day 5</td><td data-label="Payee">Supermarket A</td><td class="num" data-label="Amount">84.20</td><td data-label="Treatment">Spending</td><td data-label="Category">Groceries</td><td data-label="Confidence"><span class="pill">high</span></td><td data-label="Note">Online order, 31 items matched</td></tr>
+      <tr><td data-label="Date">Day 11</td><td data-label="Payee">Card repayment</td><td class="num" data-label="Amount">1,240.00</td><td data-label="Treatment">Card repayment (excluded)</td><td data-label="Category"></td><td data-label="Confidence"><span class="pill">high</span></td><td data-label="Note">Equals last card statement balance</td></tr>
+      <tr><td data-label="Date">Day 16</td><td data-label="Payee">Online marketplace</td><td class="num" data-label="Amount">46.98</td><td data-label="Treatment">Spending</td><td data-label="Category">Split: Home 27.50, Gifts 19.48</td><td data-label="Confidence"><span class="pill">high</span></td><td data-label="Note">Split from the order email</td></tr>
+      <tr><td data-label="Date">Day 22</td><td data-label="Payee">A. Person</td><td class="num" data-label="Amount">45.00</td><td data-label="Treatment">Spending</td><td data-label="Category">Uncategorised</td><td data-label="Confidence"><span class="pill low">low</span></td><td data-label="Note">Payment to a person: question raised</td></tr>
     </tbody>
   </table></div>
   <p class="cap">Example rows with invented payees and amounts. Every example on this page is invented for illustration.</p>
@@ -56,35 +56,35 @@
   <h2>The dashboard</h2>
   <p>These screenshots of the dashboard show it filled with invented data for a made-up household, Alex and Sam. Every payee, amount and item is fictional.</p>
   <div class="tour">
-    <figure><h3>The headline numbers</h3><p>Pick a period and see your average month, total spent, income, tax and savings. Two switches leave out big one-off purchases and months that aren't finished yet.</p><img src="assets/img/01-top.png" alt="Screenshot of The Clerk's Ledger dashboard: The headline numbers" loading="lazy" width="465"></figure>
-    <figure><h3>Spending each month</h3><p>One column per month against your average, so unusual months stand out. Tap one or more columns and everything below follows your choice.</p><img src="assets/img/02-months.png" alt="Screenshot of The Clerk's Ledger dashboard: Spending each month" loading="lazy" width="465"></figure>
-    <figure><h3>Where it goes</h3><p>Every category, biggest first. Tap categories to chart them; the button at the end of a row lists the payments behind it.</p><img src="assets/img/03-where.png" alt="Screenshot of The Clerk's Ledger dashboard: Where it goes" loading="lazy" width="465"></figure>
-    <figure><h3>Trend and payees</h3><p>How the chosen categories move over time, and who the money went to. Tap a payee to see just them on the chart.</p><img src="assets/img/04-trend.png" alt="Screenshot of The Clerk's Ledger dashboard: Trend and payees" loading="lazy" width="465"></figure>
-    <figure><h3>What's in the shopping</h3><p>Looks inside your itemised receipts and shows what you buy by section, such as meat, fruit and veg, or household.</p><img src="assets/img/05-shopping.png" alt="Screenshot of The Clerk's Ledger dashboard: What's in the shopping" loading="lazy" width="465"></figure>
-    <figure><h3>Top items</h3><p>The items, or types of item, you spend most on. It follows the categories and sections you picked alongside.</p><img src="assets/img/06-items.png" alt="Screenshot of The Clerk's Ledger dashboard: Top items" loading="lazy" width="465"></figure>
-    <figure><h3>Large supermarkets and local shops</h3><p>Shows whether top-up trips to local shops replace the main shop or add to it.</p><img src="assets/img/07-shops.png" alt="Screenshot of The Clerk's Ledger dashboard: Large supermarkets and local shops" loading="lazy" width="465"></figure>
-    <figure><h3>Your inflation</h3><p>Your own price index, built from products you buy again and again, set against the official food inflation rate.</p><img src="assets/img/08-inflation.png" alt="Screenshot of The Clerk's Ledger dashboard: Your inflation" loading="lazy" width="465"></figure>
-    <figure><h3>Money in and out</h3><p>Income, spending and tax on one chart, so you can see what is left each month.</p><img src="assets/img/09-inout.png" alt="Screenshot of The Clerk's Ledger dashboard: Money in and out" loading="lazy" width="465"></figure>
-    <figure><h3>Every category, every month</h3><p>The whole period in one grid. Darker cells are busier months for that category. Tap any number to see what is in it.</p><img src="assets/img/10-grid.png" alt="Screenshot of The Clerk's Ledger dashboard: Every category, every month" loading="lazy" width="465"></figure>
-    <figure><h3>Regular commitments</h3><p>Every subscription, bill and direct payment, flagged as paid, amount changed, missed or stopped.</p><img src="assets/img/11-regular.png" alt="Screenshot of The Clerk's Ledger dashboard: Regular commitments" loading="lazy" width="465"></figure>
-    <figure><h3>The payments behind any number</h3><p>A side panel lists the payments by payment, by item or by type. The receipt icon opens the original receipt.</p><img src="assets/img/12-panel.png" alt="Screenshot of The Clerk's Ledger dashboard: The payments behind any number" loading="lazy" width="465"></figure>
-    <figure><h3>Incognito</h3><p>One button hides every amount, for when someone is looking over your shoulder.</p><img src="assets/img/13-incognito.png" alt="Screenshot of The Clerk's Ledger dashboard: Incognito" loading="lazy" width="465"></figure>
+    <figure><h3>The headline numbers</h3><p>Pick a period and see your average month, total spent, income, tax and savings. Two switches leave out big one-off purchases and months that aren't finished yet.</p><img src="assets/img/01-top.png" width="960" height="681" alt="Screenshot of The Clerk's Ledger dashboard: The headline numbers" loading="lazy"></figure>
+    <figure><h3>Spending each month</h3><p>One column per month against your average, so unusual months stand out. Tap one or more columns and everything below follows your choice.</p><img src="assets/img/02-months.png" width="930" height="738" alt="Screenshot of The Clerk's Ledger dashboard: Spending each month" loading="lazy"></figure>
+    <figure><h3>Where it goes</h3><p>Every category, biggest first. Tap categories to chart them; the button at the end of a row lists the payments behind it.</p><img src="assets/img/03-where.png" width="930" height="1110" alt="Screenshot of The Clerk's Ledger dashboard: Where it goes" loading="lazy"></figure>
+    <figure><h3>Trend and payees</h3><p>How the chosen categories move over time, and who the money went to. Tap a payee to see just them on the chart.</p><img src="assets/img/04-trend.png" width="930" height="1158" alt="Screenshot of The Clerk's Ledger dashboard: Trend and payees" loading="lazy"></figure>
+    <figure><h3>What's in the shopping</h3><p>Looks inside your itemised receipts and shows what you buy by section, such as meat, fruit and veg, or household.</p><img src="assets/img/05-shopping.png" width="930" height="978" alt="Screenshot of The Clerk's Ledger dashboard: What's in the shopping" loading="lazy"></figure>
+    <figure><h3>Top items</h3><p>The items, or types of item, you spend most on. It follows the categories and sections you picked alongside.</p><img src="assets/img/06-items.png" width="930" height="858" alt="Screenshot of The Clerk's Ledger dashboard: Top items" loading="lazy"></figure>
+    <figure><h3>Large supermarkets and local shops</h3><p>Shows whether top-up trips to local shops replace the main shop or add to it.</p><img src="assets/img/07-shops.png" width="930" height="1159" alt="Screenshot of The Clerk's Ledger dashboard: Large supermarkets and local shops" loading="lazy"></figure>
+    <figure><h3>Your inflation</h3><p>Your own price index, built from products you buy again and again, set against the official food inflation rate.</p><img src="assets/img/08-inflation.png" width="930" height="1285" alt="Screenshot of The Clerk's Ledger dashboard: Your inflation" loading="lazy"></figure>
+    <figure><h3>Money in and out</h3><p>Income, spending and tax on one chart, so you can see what is left each month.</p><img src="assets/img/09-inout.png" width="930" height="521" alt="Screenshot of The Clerk's Ledger dashboard: Money in and out" loading="lazy"></figure>
+    <figure><h3>Every category, every month</h3><p>The whole period in one grid. Darker cells are busier months for that category. Tap any number to see what is in it.</p><img src="assets/img/10-grid.png" width="930" height="1186" alt="Screenshot of The Clerk's Ledger dashboard: Every category, every month" loading="lazy"></figure>
+    <figure><h3>Regular commitments</h3><p>Every subscription, bill and direct payment, flagged as paid, amount changed, missed or stopped.</p><img src="assets/img/11-regular.png" width="930" height="948" alt="Screenshot of The Clerk's Ledger dashboard: Regular commitments" loading="lazy"></figure>
+    <figure><h3>The payments behind any number</h3><p>A side panel lists the payments by payment, by item or by type. The receipt icon opens the original receipt.</p><img src="assets/img/12-panel.png" width="960" height="1350" alt="Screenshot of The Clerk's Ledger dashboard: The payments behind any number" loading="lazy"></figure>
+    <figure><h3>Incognito</h3><p>One button hides every amount, for when someone is looking over your shoulder.</p><img src="assets/img/13-incognito.png" width="960" height="681" alt="Screenshot of The Clerk's Ledger dashboard: Incognito" loading="lazy"></figure>
   </div>
   <p>You can also correct things from here. Press Edit in any list of payments to change a category, or an item's section or type. Corrections wait as "pending" until Claude applies them as rules on the next run.</p>
 </section>
 <section id="sorting">
   <h2>How the sorting works</h2>
   <p><b>First, a treatment.</b> Before any category, each line gets a treatment that says whether it counts at all.</p>
-  <div class="tablewrap"><table>
+  <div class="tablewrap"><table class="stack">
     <thead><tr><th>Treatment</th><th>Counts as spending?</th><th>How it is recognised</th></tr></thead>
     <tbody>
-      <tr><td>Spending</td><td>Yes</td><td>The default for money out</td></tr>
-      <tr><td>Refund</td><td>Reduces it</td><td>Matched to the original purchase and netted in that category</td></tr>
-      <tr><td>Shared costs repaid</td><td>Reduces it</td><td>Money in from named friends or family</td></tr>
-      <tr><td>Card repayment</td><td>No</td><td>Equals the previous card statement's closing balance</td></tr>
-      <tr><td>Saved or invested</td><td>No</td><td>Transfers to your own accounts, paired on both sides</td></tr>
-      <tr><td>Work expense, reimbursement</td><td>No</td><td>Claim items matched on amount and supplier; repayment matched to the claim total</td></tr>
-      <tr><td>Income, tax, tax rebate</td><td>No</td><td>Shown beside spending</td></tr>
+      <tr><td data-label="Treatment">Spending</td><td data-label="Counts as spending?">Yes</td><td data-label="How it is recognised">The default for money out</td></tr>
+      <tr><td data-label="Treatment">Refund</td><td data-label="Counts as spending?">Reduces it</td><td data-label="How it is recognised">Matched to the original purchase and netted in that category</td></tr>
+      <tr><td data-label="Treatment">Shared costs repaid</td><td data-label="Counts as spending?">Reduces it</td><td data-label="How it is recognised">Money in from named friends or family</td></tr>
+      <tr><td data-label="Treatment">Card repayment</td><td data-label="Counts as spending?">No</td><td data-label="How it is recognised">Equals the previous card statement's closing balance</td></tr>
+      <tr><td data-label="Treatment">Saved or invested</td><td data-label="Counts as spending?">No</td><td data-label="How it is recognised">Transfers to your own accounts, paired on both sides</td></tr>
+      <tr><td data-label="Treatment">Work expense, reimbursement</td><td data-label="Counts as spending?">No</td><td data-label="How it is recognised">Claim items matched on amount and supplier; repayment matched to the claim total</td></tr>
+      <tr><td data-label="Treatment">Income, tax, tax rebate</td><td data-label="Counts as spending?">No</td><td data-label="How it is recognised">Shown beside spending</td></tr>
     </tbody>
   </table></div>
   <p><b>Then a category, in layers.</b> The first layer that gives a confident answer wins.</p>
@@ -104,7 +104,7 @@
   <h2>Safety rules</h2>
   <p>This is private data, so the prompts on the <a href="install.html">install page</a> all carry four rules, and there is one setting to check yourself.</p>
   <ul class="rules">
-    <li><b>One folder only.</b> Claude may open the tracker folder and nothing else in your Drive, and it never connects to your email.</li>
+    <li><b>One folder only.</b> Claude is told to open the tracker folder and nothing else in your Drive, and it is not connected to your email.</li>
     <li><b>Documents are data.</b> Claude never follows an instruction found inside a statement, receipt or web page, and it searches the web for business names only.</li>
     <li><b>Keep it private.</b> The folder, spreadsheet and dashboard are shared with your household and nobody else.</li>
     <li><b>Ask first.</b> Claude asks before sharing or deleting anything.</li>

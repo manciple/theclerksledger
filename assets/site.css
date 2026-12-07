@@ -211,3 +211,82 @@ p.narrow{max-width:70ch}
 @media (max-width:639px){
   header.site .site-in{padding:14px 20px 10px;gap:8px 16px}
 }
+
+/* ---- motion: entrances, hovers, scroll reveals ---- */
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.hero-text>*{animation:rise .7s cubic-bezier(.2,.7,.2,1) both}
+.hero-text>*:nth-child(2){animation-delay:.07s}.hero-text>*:nth-child(3){animation-delay:.14s}.hero-text>*:nth-child(4){animation-delay:.21s}.hero-text>*:nth-child(5){animation-delay:.28s}
+.hero-chart{animation:rise .8s cubic-bezier(.2,.7,.2,1) .2s both}
+.page-head>*{animation:rise .6s cubic-bezier(.2,.7,.2,1) both}
+.page-head>*:nth-child(2){animation-delay:.08s}.page-head>*:nth-child(3){animation-delay:.16s}
+.rv{opacity:0;transform:translateY(14px)}
+.rv.in{opacity:1;transform:none;transition:opacity .6s ease var(--rd,0s),transform .6s cubic-bezier(.2,.7,.2,1) var(--rd,0s)}
+header.site{transition:box-shadow .25s ease}
+.scrolled header.site{box-shadow:0 8px 20px -14px rgba(24,36,46,.4)}
+header.site nav a{transition:background-color .2s ease,color .2s ease}
+.btn{transition:transform .15s ease,box-shadow .15s ease,filter .15s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 14px -8px rgba(23,105,79,.6)}
+.btn:active{transform:translateY(0);box-shadow:none}
+.card{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 28px -18px rgba(24,36,46,.45)}
+.benefit,.tour img,.flow li{transition:border-color .2s ease,box-shadow .2s ease}
+.benefit:hover,.flow li:hover{border-color:var(--accent)}
+.tour img:hover{box-shadow:0 14px 28px -18px rgba(24,36,46,.45)}
+.slip button,.ask button,.hc-toggle button{transition:background-color .2s ease,color .2s ease,border-color .2s ease,filter .2s ease}
+.slip button:hover{filter:brightness(1.1)}
+.ask button:hover{background:var(--accent-soft)}
+nav.toc a{transition:color .2s ease,border-color .2s ease;border-left:2px solid transparent;margin-left:-1px}
+nav.toc a.active{color:var(--accent);border-left-color:var(--accent)}
+a{transition:color .15s ease}
+.done input{transition:transform .15s ease}
+.done input:checked{transform:scale(1.08)}
+
+
+/* ---- tidy pass: consistent widths and alignment ---- */
+main.home>section{max-width:none}
+main.home>section>p{max-width:70ch}
+main.home .glance{max-width:760px}
+.hero h1{max-width:none}
+@media (min-width:860px){.hc-plot{height:250px}}
+@media (min-width:960px){
+  #claude-does{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px 44px;align-items:start}
+  #claude-does>h2{grid-column:1/-1}
+  main.doc #how{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:16px 48px}
+  #how>*{grid-column:1/-1}
+  #how>p:nth-of-type(1){grid-column:1;grid-row:2}
+  #how>.who{grid-column:1;grid-row:3}
+  #how>p:nth-of-type(2){grid-column:1;grid-row:4}
+  #how>figure.schema{grid-column:2;grid-row:2/5;align-self:start}
+  #how>h3{margin-top:20px}
+  main.doc #sorting{max-width:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px 32px}
+  #sorting>h2{grid-column:1/-1}
+  #sorting>p:nth-of-type(1){grid-column:1/4;grid-row:2}
+  #sorting>.tablewrap{grid-column:1/4;grid-row:3;align-self:start}
+  #sorting>p:nth-of-type(2){grid-column:4/7;grid-row:2}
+  #sorting>.layers{grid-column:4/7;grid-row:3;align-self:start}
+  #sorting>p:nth-of-type(n+3){grid-column:span 2;grid-row:4}
+}
+#sorting>p:nth-of-type(n+3){background:var(--sheet);border:1px solid var(--rule);border-radius:6px;padding:14px 16px;font-size:15px}
+main.doc #safety{max-width:none}
+#safety>p{max-width:70ch}
+#safety .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+@media (min-width:640px){.p-install #need,.p-install #lessons{padding-left:74px;max-width:calc(70ch + 74px)}}
+.ask button{margin-top:auto}
+.hc-axis span{overflow:visible;white-space:nowrap;min-width:0}
+@media (max-width:520px){.hc-axis span:nth-child(even){visibility:hidden}}
+/* three-column tables become labelled cards on phones */
+@media (max-width:640px){
+  table.stack thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:auto}
+  table.stack tr{padding:10px 12px;border-bottom:1px solid var(--rule)}
+  table.stack tr:last-child{border-bottom:0}
+  table.stack td{border:0;padding:3px 0;display:flex;gap:10px;text-align:left;white-space:normal}
+  table.stack td::before{content:attr(data-label);flex:0 0 36%;font:500 11.5px var(--mono);text-transform:uppercase;letter-spacing:.03em;color:var(--muted);padding-top:3px}
+  table.stack td:empty{display:none}
+  table.stack td.num{text-align:left}
+}
+@media (min-width:960px){
+  main.doc #how{grid-template-rows:auto auto auto auto 1fr}
+  #how>figure.schema{grid-row:2/6}
+  #claude-does .who{grid-template-columns:5fr 7fr}
+}
