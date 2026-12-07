@@ -1,0 +1,1652 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>The Clerk's Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one reading column of panels; summary first (filters, figures, monthly bars), then where it goes, who paid, money in and out, detail tables. */
+:root {
+  --bg: #eef1f4;
+  --surface: #fbfcfd;
+  --ink: #121821;
+  --ink-2: #485361;
+  --muted: #6f7a88;
+  --grid: #e2e6eb;
+  --axis: #c3cad3;
+  --line: rgba(18,24,33,.10);
+  --quiet: #b4bcc6;
+  --chip: #121821;
+  --chip-ink: #fbfcfd;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100;
+  --s5: #8a5cd1; --s6: #d6478b; --s7: #0f9cb0; --s8: #7d6f55;
+  --heat: 42,120,214;
+  --font-ui: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1217; --surface: #151a20; --ink: #f2f5f8; --ink-2: #b9c2cc; --muted: #8b95a3;
+    --grid: #232a33; --axis: #37414c; --line: rgba(255,255,255,.10); --quiet: #4b5663;
+    --chip: #f2f5f8; --chip-ink: #151a20;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --heat: 57,135,229;
+    --s5: #9b74e0; --s6: #e0619a; --s7: #22aec2; --s8: #9c8b6d;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1217; --surface: #151a20; --ink: #f2f5f8; --ink-2: #b9c2cc; --muted: #8b95a3;
+  --grid: #232a33; --axis: #37414c; --line: rgba(255,255,255,.10); --quiet: #4b5663;
+  --chip: #f2f5f8; --chip-ink: #151a20;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --heat: 57,135,229;
+  --s5: #9b74e0; --s6: #e0619a; --s7: #22aec2; --s8: #9c8b6d;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-ui); }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 28px 16px 48px; display: grid; gap: 18px; }
+header { display: grid; gap: 6px; }
+h1 { font-size: 1.75rem; line-height: 1.15; margin: 0; letter-spacing: -.01em; text-wrap: balance; }
+.sub { color: var(--ink-2); margin: 0; max-width: 70ch; }
+.sub b { color: var(--ink); font-weight: 700; }
+h2 { font-size: 1.05rem; margin: 0; text-wrap: balance; }
+.note { color: var(--muted); font-size: .85rem; margin: 0; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 18px 16px; display: grid; gap: 12px; min-width: 0; }
+.panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 18px; align-items: start; }
+.panel { align-content: start; }
+
+/* filters */
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { font: inherit; font-size: .88rem; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.seg button:hover { border-color: var(--axis); }
+.seg button[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); border-color: var(--chip); }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: .88rem; color: var(--ink-2); cursor: pointer; }
+.toggle input { width: 16px; height: 16px; accent-color: var(--s1); }
+button:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--s1); outline-offset: 2px; }
+
+/* figures */
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; display: grid; gap: 2px; align-content: start; }
+.kpi .label { color: var(--ink-2); font-size: .85rem; }
+.kpi .value { font-size: 1.65rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+.kpi.hero .value { font-size: 2.6rem; }
+.kpi .delta { font-size: .83rem; color: var(--ink-2); }
+.kpi .delta .arrow { font-weight: 700; }
+
+/* charts */
+.chart { position: relative; width: 100%; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.axis text, .lbl { fill: var(--muted); font: 11px var(--font-num); font-variant-numeric: tabular-nums; }
+.lbl-ink { fill: var(--ink); font: 700 12px var(--font-ui); }
+.lbl-2 { fill: var(--ink-2); font: 12px var(--font-ui); }
+.gridline { stroke: var(--grid); stroke-width: 1; }
+.baseline { stroke: var(--axis); stroke-width: 1; }
+.hit { fill: transparent; cursor: default; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .85rem; color: var(--ink-2); margin: 0; padding: 0; list-style: none; }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.key { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex: none; }
+.key.line { height: 3px; border-radius: 2px; width: 16px; }
+.tip { position: fixed; z-index: 10; pointer-events: none; background: var(--surface); color: var(--ink); border: 1px solid var(--line);
+  box-shadow: 0 6px 24px rgba(0,0,0,.12); border-radius: 8px; padding: 8px 10px; font-size: .82rem; min-width: 150px; }
+.tip .t { color: var(--ink-2); margin-bottom: 4px; }
+.tip .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.tip .row span:first-child { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+.tip .v { font-weight: 700; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* category bars */
+.cats { display: grid; gap: 2px; }
+.cat { display: grid; grid-template-columns: minmax(118px, 34%) 1fr; align-items: center; gap: 10px; padding: 5px 6px; border-radius: 6px; cursor: pointer; border: 0; background: none; font: inherit; color: inherit; text-align: left; width: 100%; }
+.cat:hover { background: color-mix(in srgb, var(--grid) 60%, transparent); }
+.cat[aria-pressed="true"] { background: color-mix(in srgb, var(--s1) 12%, transparent); }
+.cat .name { font-size: .88rem; overflow-wrap: anywhere; }
+.cat .barrow { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cat .bar { height: 14px; background: var(--s1); border-radius: 0 4px 4px 0; flex: none; min-width: 2px; }
+.cat .amt { font: 12px var(--font-num); font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+.cat .chg { font: 11px var(--font-num); color: var(--muted); white-space: nowrap; }
+.moneyback { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--grid); padding: 8px 6px 0; font-size: .88rem; color: var(--ink-2); }
+.moneyback span:last-child, .total-row span:last-child { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.total-row { display: flex; justify-content: space-between; gap: 12px; padding: 2px 6px; font-weight: 700; font-size: .92rem; }
+
+/* who */
+.stack { display: flex; height: 26px; gap: 2px; border-radius: 6px; overflow: hidden; }
+.stack div { height: 100%; }
+.whotable { display: grid; grid-template-columns: auto 1fr auto auto; gap: 6px 14px; align-items: center; font-size: .9rem; }
+.whotable .num { font-family: var(--font-num); font-variant-numeric: tabular-nums; text-align: right; }
+.whotable .share { color: var(--muted); }
+
+/* tables */
+.tablewrap { overflow-x: auto; border-radius: 6px; }
+table { border-collapse: separate; border-spacing: 0; font-size: .84rem; width: 100%; }
+th, td { padding: 6px 8px; text-align: right; white-space: nowrap; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+th { color: var(--ink-2); font-weight: 500; font-family: var(--font-ui); border-bottom: 1px solid var(--axis); position: sticky; top: 0; background: var(--surface); }
+th:first-child, td:first-child { text-align: left; font-family: var(--font-ui); position: sticky; left: 0; background: var(--surface); z-index: 1; }
+td { border-bottom: 1px solid var(--grid); }
+tbody tr:last-child td { border-bottom: 0; }
+tr.sum td { font-weight: 700; border-top: 1px solid var(--axis); }
+.heat td.c { border-bottom: 2px solid var(--surface); border-right: 2px solid var(--surface); min-width: 54px; }
+.prov { color: var(--muted); font-style: italic; }
+.pill { display: inline-block; font: 11px var(--font-ui); padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
+.foot { color: var(--muted); font-size: .84rem; display: grid; gap: 6px; max-width: 80ch; }
+.foot a { color: var(--ink-2); }
+
+/* drill-down drawer */
+.clickable { cursor: pointer; }
+.heat td.c.clickable:hover, .heat td.c.clickable:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.heat td.rowname { cursor: pointer; text-decoration: underline; text-decoration-color: var(--axis); text-underline-offset: 3px; }
+.linkbtn { font: inherit; font-size: .85rem; background: none; border: 0; padding: 0; color: var(--s1); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; justify-self: start; }
+.scrim { position: fixed; inset: 0; background: rgba(8,12,18,.38); z-index: 20; }
+.scrim.rscrim { z-index: 22; background: rgba(8,12,18,.28); }
+.drawer.rpanel { z-index: 23; width: min(680px, 100%); grid-template-rows: auto 1fr; }
+.rpanel .rtools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 4px; }
+.rpanel .rtools .seg button { padding: 4px 10px; font-size: .82rem; }
+.rpanel .rtools a { font-size: .88rem; color: var(--s1); text-underline-offset: 3px; }
+.rbody { overflow: auto; padding: 14px 12px 24px; background: var(--bg); display: grid; gap: 12px; align-content: start; justify-items: center; }
+.rbody .rpage { width: 100%; height: auto; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.18); border-radius: 2px; }
+.rpanel.blur .rpage { filter: blur(9px); }
+.rmsg { max-width: 46ch; padding: 24px 8px; display: grid; gap: 12px; justify-items: start; color: var(--ink-2); font-size: .92rem; }
+.rmsg p { margin: 0; }
+.rbtn { margin-left: 8px; width: 22px; height: 20px; vertical-align: -3px; }
+.irow .nm .rbtn, .txn li .rbtn { margin-left: 6px; }
+.drawer { position: fixed; z-index: 21; top: 0; right: 0; bottom: 0; width: min(560px, 100%); background: var(--surface); color: var(--ink);
+  border-left: 1px solid var(--line); box-shadow: -12px 0 40px rgba(0,0,0,.18); display: grid; grid-template-rows: auto auto 1fr;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.drawer header { padding: 16px 18px 10px; display: grid; gap: 4px; border-bottom: 1px solid var(--grid); }
+.drawer .dh { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.drawer h3 { margin: 0; font-size: 1.1rem; text-wrap: balance; }
+.drawer .dsum { color: var(--ink-2); font-size: .88rem; }
+.drawer .x { font: inherit; font-size: 1.3rem; line-height: 1; background: none; border: 1px solid var(--line); color: var(--ink); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; flex: none; }
+.drawer .tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 18px; border-bottom: 1px solid var(--grid); }
+.drawer .tools input { flex: 1 1 180px; min-width: 0; font: inherit; font-size: .9rem; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+.drawer .tools select { font: inherit; font-size: .9rem; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+.dlist { overflow-y: auto; padding: 4px 18px 24px; }
+.dgroup { display: flex; justify-content: space-between; gap: 10px; font-weight: 700; font-size: .9rem; padding: 14px 0 6px; border-bottom: 1px solid var(--axis); position: sticky; top: 0; background: var(--surface); }
+.txn { display: grid; grid-template-columns: 52px 1fr auto; gap: 2px 10px; padding: 9px 0; border-bottom: 1px solid var(--grid); align-items: baseline; }
+.txn .dt { color: var(--muted); font: 12px var(--font-num); }
+.txn .who { color: var(--muted); font-size: .78rem; margin-left: 6px; }
+.txn .lab { min-width: 0; overflow-wrap: anywhere; font-size: .92rem; }
+.txn .amt { font: 500 13px var(--font-num); font-variant-numeric: tabular-nums; text-align: right; }
+.txn .amt.neg { color: var(--ink-2); }
+.txn .sub { grid-column: 2 / 4; color: var(--muted); font-size: .8rem; overflow-wrap: anywhere; }
+.txn details { grid-column: 2 / 4; font-size: .84rem; }
+.txn summary { cursor: pointer; color: var(--s1); }
+.txn ul { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.txn li { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-2); }
+.txn li span:last-child { font-family: var(--font-num); white-space: nowrap; }
+.dempty { color: var(--muted); padding: 24px 0; }
+.filters .spacer { flex: 1 1 auto; }
+.sect { display: grid; gap: 6px; margin-top: 14px; padding-top: 16px; border-top: 2px solid var(--axis); }
+.sect h2 { font-size: 1.4rem; letter-spacing: -.01em; }
+.sect .sect-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.cat.catrow { grid-template-columns: auto minmax(104px, 32%) 1fr; }
+.cat.catrow input { width: 16px; height: 16px; margin: 0; accent-color: var(--s1); cursor: pointer; }
+.mtools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cat .name .cnt { margin-left: 5px; color: var(--ink-2); font: 500 12px var(--font-num); }
+.mtools .btn { padding: 4px 12px; font-size: .82rem; }
+.div-track { position: relative; height: 12px; flex: 0 0 45%; }
+.div-mid { position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--axis); }
+.div-bar { position: absolute; top: 0; height: 12px; border-radius: 3px; }
+.infl-row .barrow { gap: 10px; }
+.infl-lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 18px; }
+.infl-lists h3 { font-size: .95rem; margin: 0 0 4px; }
+.corr .amt { font: 500 13px var(--font-num); white-space: nowrap; }
+.listlink { font: inherit; background: none; border: 1px solid var(--line); color: var(--s1); border-radius: 6px; width: 24px; height: 22px; padding: 0; margin-left: auto; cursor: pointer; flex: none; display: inline-grid; place-items: center; }
+.listlink svg { width: 14px; height: 14px; display: block; }
+.drawer .tools .seg button { padding: 5px 11px; font-size: .84rem; }
+.irow { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 0; border-bottom: 1px solid var(--grid); align-items: baseline; }
+.irow .nm { font-size: .92rem; overflow-wrap: anywhere; }
+.irow .tot { font: 500 13px var(--font-num); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.irow .meta { grid-column: 1 / 3; color: var(--muted); font-size: .8rem; }
+.irow details { grid-column: 1 / 3; font-size: .84rem; }
+.irow summary { cursor: pointer; color: var(--s1); }
+.irow ul { margin: 4px 0 0; padding: 0; list-style: none; display: grid; gap: 3px; }
+.irow li { display: flex; justify-content: space-between; gap: 10px; color: var(--ink-2); }
+.irow li span:last-child { font-family: var(--font-num); white-space: nowrap; }
+.irow .cnt { display: inline-block; font: 11px var(--font-num); color: var(--ink-2); background: color-mix(in srgb, var(--grid) 70%, transparent); border-radius: 999px; padding: 0 7px; margin-left: 6px; }
+.listlink:hover { border-color: var(--s1); }
+.cat .barrow .listlink { opacity: .75; } .cat:hover .barrow .listlink, .cat:focus-within .barrow .listlink { opacity: 1; }
+.incog { font: inherit; font-size: .82rem; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); border-radius: 999px; padding: 4px 11px 4px 8px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.incog svg { width: 20px; height: 20px; }
+.incog:hover { border-color: var(--axis); color: var(--ink); }
+.incog[aria-pressed="true"] { background: var(--chip); color: var(--chip-ink); border-color: var(--chip); }
+.cat .sbar { display: flex; height: 14px; flex: none; border-radius: 0 4px 4px 0; overflow: hidden; min-width: 2px; }
+.cat .sbar span { height: 100%; }
+.cat .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 6px; vertical-align: 0; }
+.cat .share { font: 11px var(--font-num); color: var(--muted); white-space: nowrap; }
+.cat.static { cursor: default; }
+.headtools { display: flex; gap: 12px; align-items: baseline; flex-wrap: wrap; }
+.minikpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 10px; }
+.minikpis .kpi { padding: 10px 12px; }
+.minikpis .kpi .value { font-size: 1.25rem; }
+.finding { background: color-mix(in srgb, var(--s1) 8%, transparent); border-radius: 8px; padding: 10px 12px; font-size: .9rem; color: var(--ink); margin: 0; }
+th.sortable { cursor: pointer; user-select: none; }
+th.sortable:hover { color: var(--ink); }
+th.sortable[aria-sort="ascending"]::after { content: ' ▲'; font-size: .7em; }
+th.sortable[aria-sort="descending"]::after { content: ' ▼'; font-size: .7em; }
+tr.grp td { font-weight: 700; background: color-mix(in srgb, var(--grid) 55%, var(--surface)); border-bottom: 1px solid var(--axis); }
+tr.grp td:first-child { background: color-mix(in srgb, var(--grid) 55%, var(--surface)); }
+.txn summary .names { color: var(--ink-2); }
+.pend { display: inline-block; font: 11px var(--font-ui); padding: 0 7px; border-radius: 999px; margin-left: 6px; background: color-mix(in srgb, var(--s4) 22%, transparent); color: var(--ink); white-space: nowrap; }
+.editbtn { font: inherit; font-size: .78rem; background: none; border: 1px solid var(--line); color: var(--ink-2); border-radius: 6px; padding: 1px 8px; cursor: pointer; margin-left: 8px; }
+.editbtn:hover { border-color: var(--axis); color: var(--ink); }
+.editor { grid-column: 1 / 4; background: color-mix(in srgb, var(--grid) 45%, var(--surface)); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px; font-size: .86rem; margin-top: 6px; }
+.editor label { display: grid; gap: 3px; color: var(--ink-2); }
+.editor label.toggle { display: inline-flex; }
+.editor select, .editor input[type=text] { font: inherit; font-size: .86rem; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); min-width: 0; max-width: 100%; }
+.editor .row2 { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.editor .items { display: grid; gap: 6px; max-height: 340px; overflow-y: auto; }
+.editor .it { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; border-top: 1px solid var(--grid); padding-top: 6px; }
+.editor .it .nm { color: var(--ink); overflow-wrap: anywhere; }
+.editor .it .sels { grid-column: 1 / 3; display: flex; flex-wrap: wrap; gap: 6px; }
+.editor .acts { display: flex; gap: 10px; align-items: center; }
+.btn { font: inherit; font-size: .86rem; border: 1px solid var(--chip); background: var(--chip); color: var(--chip-ink); padding: 6px 14px; border-radius: 999px; cursor: pointer; }
+.btn[disabled] { opacity: .5; cursor: default; }
+.btn.ghost { background: none; color: var(--ink); border-color: var(--line); }
+.corrlist { display: grid; font-size: .88rem; }
+.corr { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 8px 0; border-bottom: 1px solid var(--grid); align-items: baseline; }
+.corr .what { color: var(--ink); overflow-wrap: anywhere; }
+.corr .meta { grid-column: 1 / 3; color: var(--muted); font-size: .8rem; }
+.applybar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.st { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-ui); white-space: nowrap; }
+.st i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; border: 2px solid currentColor; box-sizing: border-box; }
+.st.paid i { background: currentColor; }
+.st.changed i { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
+.st.missed i { background: transparent; }
+.st.stopped i { border-radius: 2px; height: 3px; border: 0; background: currentColor; }
+#regular tbody tr.clickable:hover td { background: color-mix(in srgb, var(--grid) 55%, var(--surface)); }
+#regular tr.stoppedrow td { color: var(--muted); }
+@media (max-width: 520px) { .kpi.hero .value { font-size: 2.1rem; } .cat { grid-template-columns: 1fr; gap: 2px; }
+  .cat.catrow { grid-template-columns: auto 1fr; column-gap: 8px; } .cat.catrow .barrow { grid-column: 1 / 3; } }
+@media (prefers-reduced-motion: no-preference) { .cat .bar, .stack div { transition: width .25s ease; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>The Clerk's Ledger</h1>
+    <p class="sub" id="coverage"></p>
+  </header>
+
+  <div class="filters" role="group" aria-label="Period">
+    <div class="seg" id="periods"></div>
+    <label class="toggle"><input type="checkbox" id="oneoffs" checked> Leave out big one-offs</label>
+    <label class="toggle"><input type="checkbox" id="noprov"> Leave out incomplete months</label>
+    <span class="spacer"></span>
+    <button type="button" class="btn ghost" id="corr-chip" hidden></button>
+    <button type="button" class="incog" id="hideval" aria-pressed="false" title="Incognito: hide all amounts" aria-label="Incognito: hide all amounts"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5.2 9.4 7 4.6c.2-.5.7-.8 1.2-.7l3.8.9 3.8-.9c.5-.1 1 .2 1.2.7l1.8 4.8c1.9.4 3.2 1 3.2 1.6 0 .9-3.6 1.6-8 1.6S4 11.9 4 11c0-.6 1.3-1.2 3.2-1.6z"/><path d="M7.5 13.5a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5zm9 0a3.25 3.25 0 1 0 0 6.5 3.25 3.25 0 0 0 0-6.5zm-9 1.6a1.65 1.65 0 1 1 0 3.3 1.65 1.65 0 0 1 0-3.3zm9 0a1.65 1.65 0 1 1 0 3.3 1.65 1.65 0 0 1 0-3.3zM10.6 16.1c.9-.5 1.9-.5 2.8 0l-.4 1.4c-.6-.3-1.4-.3-2 0z"/></svg><span class="incog-l">Incognito</span></button>
+  </div>
+
+  <section class="kpis" id="kpis" aria-label="Summary figures"></section>
+
+  <section class="panel" aria-labelledby="h-month">
+    <div class="panel-head"><h2 id="h-month">Spending each month</h2><p class="note" id="month-note"></p></div>
+    <div class="headtools"><p class="note">Tap columns to pick one or more months; the <b>Selected months</b> boxes below follow your choice.</p>
+      <div class="mtools"><button type="button" class="btn ghost" id="m-all">Select all</button><button type="button" class="btn ghost" id="m-clear">Clear</button></div></div>
+    <ul class="legend" id="month-legend"></ul>
+    <div class="chart" id="monthly"></div>
+  </section>
+
+  <div class="sect" role="group" aria-labelledby="h-focus">
+    <div class="sect-row"><h2 id="h-focus">Selected months</h2>
+      <div class="seg" id="agg" role="group" aria-label="Show values as"><button type="button" data-k="total">Total</button><button type="button" data-k="avg">Average a month</button></div></div>
+    <p class="note" id="focus-note"></p>
+  </div>
+
+  <div class="grid2">
+    <section class="panel" aria-labelledby="h-cats">
+      <div class="panel-head"><h2 id="h-cats">Where it goes</h2><p class="note" id="cats-note"></p></div>
+      <div class="headtools"><p class="note">Tap categories to show one or several in the trend chart. The <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:13px;height:13px;vertical-align:-2px;color:var(--s1)"><path d="M9.5 2.5h4v4"/><path d="M13.5 2.5 7.5 8.5"/><path d="M12 9.5v3.25c0 .41-.34.75-.75.75h-8c-.41 0-.75-.34-.75-.75v-8c0-.41.34-.75.75-.75H6.5"/></svg> button at the end of a row opens its payments.</p><button type="button" class="linkbtn" id="cat-clear" hidden>Clear selection (show all)</button></div>
+      <div class="cats" id="cats"></div>
+    </section>
+    <section class="panel" aria-labelledby="h-trend">
+      <div class="panel-head"><h2 id="h-trend">Trend</h2><p class="note" id="trend-sub">All categories</p></div>
+      <ul class="legend" id="trend-legend"></ul>
+      <div class="chart" id="trend"></div>
+      <p class="note" id="trend-note"></p>
+      <button type="button" class="linkbtn" id="trend-list"></button>
+      <h2 id="h-places" style="margin-top:6px">Paid to</h2>
+      <p class="note" id="places-note"></p>
+      <div class="cats" id="places"></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="panel" aria-labelledby="h-sec">
+      <div class="panel-head"><h2 id="h-sec">What's in the shopping</h2></div>
+      <div class="seg" id="sec-src" role="group" aria-label="Which receipts"></div>
+      <p class="note" id="sec-note"></p>
+      <div class="cats" id="sections"></div>
+    </section>
+    <section class="panel" aria-labelledby="h-top">
+      <div class="panel-head"><h2 id="h-top">Top items</h2><div class="seg" id="top-by" role="group" aria-label="Group by"><button type="button" data-k="item">By item</button><button type="button" data-k="type">By type</button></div></div>
+      <p class="note" id="top-note"></p>
+      <div class="cats" id="topitems"></div>
+    </section>
+  </div>
+
+  <div class="sect" role="group" aria-labelledby="h-overall">
+    <h2 id="h-overall">Overall trends</h2>
+    <p class="note">These boxes cover the whole period chosen at the top, whatever months are selected.</p>
+  </div>
+
+
+  <section class="panel" aria-labelledby="h-shops">
+    <div class="panel-head"><h2 id="h-shops">Large supermarkets and local shops</h2><p class="note">Groceries only · large supermarket = an online delivery or any visit to a large supermarket · local shop = a convenience store or independent (a corner shop, a farm shop, a small branch of a chain)</p></div>
+    <div class="minikpis" id="shop-kpis"></div>
+    <p class="finding" id="shop-finding"></p>
+    <ul class="legend" id="shop-legend"></ul>
+    <div class="chart" id="shopchart"></div>
+    <p class="note">Tap a month to see its grocery spending.</p>
+  </section>
+
+  <section class="panel" aria-labelledby="h-infl">
+    <div class="panel-head"><h2 id="h-infl">Your inflation</h2><div class="seg" id="infl-mode" role="group" aria-label="Which prices"><button type="button" data-k="shelf">Shelf prices</button><button type="button" data-k="paid">Prices you paid</button></div></div>
+    <p class="note">How the prices of the things you actually buy have changed, comparing the same products over time in your supermarket delivery receipts (like the official index, but with your own basket). <b>Shelf prices</b> are before offers; <b>prices you paid</b> include offers and multibuys. Switching supermarket doesn't count as a price change. Covers all your receipts from the start, whatever period is chosen at the top.</p>
+    <div class="minikpis" id="infl-kpis"></div>
+    <p class="finding" id="infl-finding"></p>
+    <ul class="legend" id="infl-legend"></ul>
+    <div class="chart" id="infl-chart"></div>
+    <p class="note">Each point compares a quarter with the same quarter a year earlier. The national line is the official consumer price index for food and non-alcoholic drinks.</p>
+    <h3 style="margin:6px 0 0;font-size:1rem">By type, last 12 months</h3>
+    <div class="cats" id="infl-types"></div>
+    <div class="infl-lists">
+      <div><h3>Gone up the most</h3><p class="note">Products bought at least 4 times, first price vs latest</p><div class="corrlist" id="infl-up"></div></div>
+      <div><h3>Gone down the most</h3><p class="note">Products bought at least 4 times, first price vs latest</p><div class="corrlist" id="infl-down"></div></div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-flow">
+    <div class="panel-head"><h2 id="h-flow">Money in and out</h2><p class="note">Income, spending and tax each month</p></div>
+    <ul class="legend" id="flow-legend"></ul>
+    <div class="chart" id="flow"></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-years">
+    <div class="panel-head"><h2 id="h-years">Year by year</h2><p class="note" id="ty-note"></p></div>
+    <div class="tablewrap"><table id="years"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-heat">
+    <div class="panel-head"><h2 id="h-heat">Every category, every month</h2><p class="note">Tap any number to see what's in it · each row shaded against its own busiest month</p></div>
+    <div class="tablewrap"><table class="heat" id="heat"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-reg">
+    <div class="panel-head"><h2 id="h-reg">Regular commitments</h2><p class="note" id="reg-note"></p></div>
+    <div class="headtools"><label class="toggle"><input type="checkbox" id="reg-group"> Group by category</label><label class="toggle"><input type="checkbox" id="reg-stopped"> Show stopped ones</label><p class="note">Tap a heading to sort, or a row to see its payments.</p></div>
+    <ul class="legend" id="reg-legend"></ul>
+    <div class="tablewrap"><table id="regular"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="h-corr" id="corr-panel" hidden>
+    <div class="panel-head"><h2 id="h-corr">Corrections</h2><p class="note" id="corr-note"></p></div>
+    <p class="note">Open any list of payments and press <b>Edit</b> on a payment to change its category, or the section, type or category of its items. Corrections show here straight away. Applying them rebuilds the ledger, the spreadsheet and this page, which takes about 10–20 minutes: ask Claude to apply them, or wait for the next monthly update.</p>
+    <div class="applybar"><button type="button" class="btn" id="corr-apply" hidden>Apply now</button><span class="note" id="corr-status"></span></div>
+    <div class="corrlist" id="corr-pending"></div>
+    <details id="corr-done-wrap" hidden><summary class="note" id="corr-done-sum"></summary><div class="corrlist" id="corr-done"></div></details>
+  </section>
+
+  <footer class="foot">
+    <p>Spending comes only from your bank and card statements. Receipts add item detail but never add money. Transfers between your own accounts, savings, card repayments, work expenses claimed back from an employer are left out. Money people paid you back reduces spending.</p>
+    <p id="sheet-line" hidden>The full ledger, rules and open questions are in the <a id="sheet-link" href="#" target="_blank" rel="noopener">ledger spreadsheet</a>.</p>
+  </footer>
+</div>
+<div class="tip" id="tip" hidden></div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-title" hidden>
+  <header>
+    <div class="dh"><h3 id="d-title"></h3><button type="button" class="x" id="d-close" aria-label="Close">×</button></div>
+    <div class="dsum" id="d-sum"></div>
+  </header>
+  <div class="tools">
+    <input type="search" id="d-search" placeholder="Search payees, items, notes" aria-label="Search this list">
+    <div class="seg" id="d-view" role="group" aria-label="View"><button type="button" data-k="shop">By payment</button><button type="button" data-k="item">By item</button><button type="button" data-k="type">By type</button></div>
+    <select id="d-sort" aria-label="Sort"><option value="amt" selected>Largest first</option><option value="date">Newest first</option></select>
+  </div>
+  <div class="dlist" id="d-list"></div>
+</aside>
+
+<div class="scrim rscrim" id="rscrim" hidden></div>
+<aside class="drawer rpanel" id="rpanel" role="dialog" aria-modal="true" aria-labelledby="r-title" hidden>
+  <header>
+    <div class="dh"><h3 id="r-title"></h3><button type="button" class="x" id="r-close" aria-label="Close receipt">×</button></div>
+    <div class="rtools"><div class="seg" id="r-tabs" role="group" aria-label="Receipts" hidden></div><a id="r-drive" href="#" target="_blank" rel="noopener noreferrer">Open in Google Drive ↗</a></div>
+  </header>
+  <div class="rbody" id="r-body"></div>
+</aside>
+
+<script>
+const D = /*DATA*/null;
+const M = D.months, N = M.length;
+D.provisional = D.provisional || {}; D.who = D.who || {}; D.recurring = D.recurring || [];
+if (!D.categories['Big one-offs']) D.categories['Big one-offs'] = M.map(() => 0);
+const CREDIT = ['Shared costs repaid', 'Cashback', 'Refunds (unmatched)', 'Other repayments'];
+const BIG = 'Big one-offs';
+// Settings come from the data (D.settings); every one is optional.
+const S = D.settings || {};
+const CUR = S.currency || '£', LOC = S.locale || undefined;
+const TY = Number(S.tax_year_start_month) || 0;   // 1-12; 0 or 1 hides the tax-year views
+const TYA = TY > 1 ? String(TY).padStart(2, '0') : '99', TYB = TY > 1 ? String(TY - 1).padStart(2, '0') : '00';
+const WHO_LABEL = Object.assign({ Joint: 'Joint account', Unknown: 'Not known' }, S.people || {});
+const WHO = Object.keys(D.who).map((w, i) => [w, WHO_LABEL[w] || w, '--s' + (i % 8 + 1)]);
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+document.addEventListener('DOMContentLoaded', () => { const n = document.getElementById('ty-note'); if (n) n.textContent = TY > 1 ? 'Tax years start in ' + MON[TY - 1] : ''; { const sl = document.getElementById('sheet-line'); if (sl && /^https:\/\//.test(S.sheet_url || '')) { document.getElementById('sheet-link').href = S.sheet_url; sl.hidden = false; } }
+  if (S.title) { document.title = S.title; const h = document.querySelector('h1'); if (h) h.textContent = S.title; } });
+const isProv = i => !!D.provisional[M[i]];
+const lastFull = (() => { let i = N - 1; while (i >= 0 && isProv(i)) i--; return i; })();
+const mLabel = (m, long) => { const [y, mo] = m.split('-'); return MON[+mo - 1] + (long ? ' ' + y : " '" + y.slice(2)); };
+const HID = CUR + '•••';
+const gbp = (v, dp = 0) => state.hide ? HID : (v < 0 ? '−' : '') + CUR + Math.abs(v).toLocaleString(LOC, { minimumFractionDigits: dp, maximumFractionDigits: dp });
+const compact = v => state.hide ? (v === 0 ? CUR + '0' : '•••') : Math.abs(v) >= 10000 ? (v < 0 ? '−' : '') + CUR + (Math.abs(v) / 1000).toFixed(1).replace(/\.0$/, '') + 'k' : gbp(v);
+const plain = v => state.hide ? '•••' : Math.round(v).toLocaleString(LOC);
+const PAL = ['--s1', '--s2', '--s3', '--s4', '--s5', '--s6', '--s7', '--s8'];
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const el = (tag, attrs = {}, text) => { const e = document.createElement(tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; return e; };
+const svgEl = (tag, attrs = {}) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+const idx = (a, b) => { const r = []; for (let i = 0; i < N; i++) if (M[i] >= a && M[i] <= b) r.push(i); return r; };
+const sum = a => a.reduce((x, y) => x + y, 0);
+
+// periods: label, month indices
+const y = M[lastFull].slice(0, 4);
+const P = [
+  ['last12', 'Last 12 months', M.slice(Math.max(0, lastFull - 11), lastFull + 1).map(m => M.indexOf(m))],
+  ['ytd', y + ' so far', idx(y + '-01', '9999')],
+  ['y' + (y - 1), String(y - 1), idx((y - 1) + '-01', (y - 1) + '-12')],
+  ['y' + (y - 2), String(y - 2), idx((y - 2) + '-01', (y - 2) + '-12')],
+  ['tax', `Tax year ${y - 1}/${String(y).slice(2)}`, idx((y - 1) + '-' + TYA, y + '-' + TYB)],
+  ['all', 'Everything', M.map((_, i) => i)],
+].filter(p => p[2].length);
+const state = { p: 'last12', noBig: true, noProv: false, hide: false, cats: [], src: 'all', regSort: ['per_year', -1], regGroup: false, months: [], agg: 'total', payees: [], secs: [], topBy: 'item' };
+try { const s = JSON.parse(localStorage.getItem('clerksledger-state') || '{}'); if (P.some(p => p[0] === s.p)) state.p = s.p;
+  for (const k of ['noBig', 'noProv', 'hide', 'regGroup']) if (typeof s[k] === 'boolean') state[k] = s[k]; if (s.agg === 'avg' || s.agg === 'total') state.agg = s.agg; } catch (e) {}
+const save = () => { try { localStorage.setItem('clerksledger-state', JSON.stringify({ p: state.p, noBig: state.noBig, noProv: state.noProv, hide: state.hide, regGroup: state.regGroup, agg: state.agg })); } catch (e) {} };
+const lastShown = () => state.noProv ? lastFull : N - 1;
+const periodIx = () => { const ix = P.find(p => p[0] === state.p)[2]; const f = state.noProv ? ix.filter(i => !isProv(i)) : ix; return f.length ? f : ix; };
+const periodLabel = () => P.find(p => p[0] === state.p)[1];
+const catColor = c => css(PAL[Math.max(0, state.cats.indexOf(c)) % PAL.length]);
+
+const catNames = Object.keys(D.categories);
+const spendCats = () => catNames.filter(c => !CREDIT.includes(c) && !(state.noBig && c === BIG));
+const monthTotal = i => sum(catNames.filter(c => !(state.noBig && c === BIG)).map(c => D.categories[c][i]));
+const catSum = (c, ix) => sum(ix.map(i => D.categories[c][i]));
+const flowSum = (k, ix) => sum(ix.map(i => (D.flows[k] || [])[i] || 0));
+const prevOf = ix => { const n = ix.length, s = ix[0] - n; return s >= 0 ? ix.map(i => i - n) : null; };
+const fullMonths = ix => ix.filter(i => !isProv(i));
+
+// tooltip
+const tip = document.getElementById('tip');
+function showTip(ev, title, rows) {
+  tip.replaceChildren(el('div', { class: 't' }, title));
+  for (const [name, val, color, line] of rows) {
+    const r = el('div', { class: 'row' }); const a = el('span');
+    if (color) { const k = el('i', { class: 'key' + (line ? ' line' : '') }); k.style.background = color; a.append(k); }
+    a.append(document.createTextNode(name)); r.append(a, el('span', { class: 'v' }, val)); tip.append(r);
+  }
+  tip.hidden = false; moveTip(ev);
+}
+function moveTip(ev) {
+  const r = ev.target.getBoundingClientRect ? ev.target.getBoundingClientRect() : null;
+  const x = ev.clientX ?? (r ? r.left + r.width / 2 : 0), yy = ev.clientY ?? (r ? r.top : 0);
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(window.innerWidth - w - 8, Math.max(8, x + 14)) + 'px';
+  tip.style.top = Math.max(8, yy - h - 12) + 'px';
+}
+const hideTip = () => { tip.hidden = true; };
+function hover(node, fn) {
+  node.setAttribute('tabindex', '0');
+  node.addEventListener('pointermove', e => fn(e)); node.addEventListener('pointerenter', e => fn(e));
+  node.addEventListener('pointerleave', hideTip); node.addEventListener('focus', e => fn(e)); node.addEventListener('blur', hideTip);
+}
+// tight axis: the smallest 'nice' step (1, 2, 2.5, 5 x 10^n) that covers the data in at most maxN intervals
+function niceAxis(hiV, loV = 0, maxN = 5) {
+  hiV = Math.max(hiV, 0); loV = Math.min(loV, 0);
+  const span = (hiV - loV) || 1, p = Math.pow(10, Math.floor(Math.log10(span / maxN)));
+  for (const m of [1, 2, 2.5, 5, 10, 20, 25, 50]) {
+    const st = m * p, lo = Math.floor(loV / st + 1e-9) * st, hi = Math.max(Math.ceil(hiV / st - 1e-9) * st, lo + st);
+    if (Math.round((hi - lo) / st) <= maxN) { const ticks = []; for (let k = 0; k <= Math.round((hi - lo) / st); k++) ticks.push(+(lo + k * st).toFixed(6)); return { lo, hi, step: st, ticks }; }
+  }
+  return { lo: loV, hi: hiV, step: span, ticks: [loV, hiV] };
+}
+const niceMax = v => { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); const n = v / p; return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * p; };
+
+// ---------- header ----------
+(() => {
+  const c = document.getElementById('coverage');
+  c.append((S.household || WHO.filter(w => w[0] !== 'Joint' && w[0] !== 'Unknown').map(w => w[1]).join(' and ') || 'Your household') + ', from ', el('b', {}, mLabel(M[0], true)), ' to ', el('b', {}, mLabel(M[N - 1], true)),
+    `. ${S.statements ? 'Built from ' + S.statements + ' bank and card statements. ' : ''}Updated ${new Date(D.generated).toLocaleDateString(LOC, { day: 'numeric', month: 'long', year: 'numeric' })}.`);
+  const pv = Object.entries(D.provisional);
+  if (pv.length) c.append(' ', el('span', { class: 'pill' }, mLabel(pv[0][0], true) + ' is provisional'), ' ', pv[0][1] + '.');
+})();
+
+// ---------- filters ----------
+const pbox = document.getElementById('periods');
+for (const [k, label] of P) {
+  const b = el('button', { type: 'button', id: 'p-' + k, 'aria-pressed': String(k === state.p) }, label);
+  b.addEventListener('click', () => { state.p = k; state.months = []; save(); render(); }); pbox.append(b);
+}
+const tog = document.getElementById('oneoffs'); tog.checked = state.noBig;
+tog.addEventListener('change', () => { state.noBig = tog.checked; save(); render(); });
+const togP = document.getElementById('noprov'); togP.checked = state.noProv;
+togP.addEventListener('change', () => { state.noProv = togP.checked; save(); render(); });
+const togH = document.getElementById('hideval'); togH.setAttribute('aria-pressed', String(state.hide));
+togH.addEventListener('click', () => { state.hide = !state.hide; togH.setAttribute('aria-pressed', String(state.hide)); save(); render(); });
+document.getElementById('cat-clear').addEventListener('click', () => { state.cats = []; state.payees = []; renderFocus(); });
+document.getElementById('m-all').addEventListener('click', () => selectMonths(periodIx().slice()));
+document.getElementById('m-clear').addEventListener('click', () => selectMonths([]));
+for (const b of document.getElementById('agg').children) b.addEventListener('click', () => { state.agg = b.dataset.k; save(); renderFocus(); });
+const regG = document.getElementById('reg-group'); regG.checked = state.regGroup;
+regG.addEventListener('change', () => { state.regGroup = regG.checked; save(); regular(); });
+const regS = document.getElementById('reg-stopped');
+regS.addEventListener('change', () => { state.regStopped = regS.checked; regular(); });
+
+// ---------- render ----------
+function render() {
+  for (const b of pbox.children) b.setAttribute('aria-pressed', String(b.id === 'p-' + state.p));
+  const ix = periodIx(), plabel = periodLabel();
+  const fm = fullMonths(ix), prev = prevOf(ix);
+  kpis(ix, fm, prev, plabel);
+  monthly(ix);
+  renderFocus();
+  flow(ix);
+  shopsPanel(ix);
+  inflationPanel();
+  years();
+  heat(ix);
+  regular();
+  if (dState) drawDetail();
+}
+
+function kpis(ix, fm, prev) {
+  const box = document.getElementById('kpis'); box.replaceChildren();
+  const tot = sum(ix.map(monthTotal)), totFull = sum(fm.map(monthTotal));
+  const avg = fm.length ? totFull / fm.length : 0;
+  let delta = null;
+  if (prev) { const pf = fullMonths(prev); if (pf.length) delta = avg - sum(pf.map(monthTotal)) / pf.length; }
+  const income = flowSum('salaries', ix) + flowSum('other_income', ix);
+  const tiles = [
+    ['hero', 'Average month', gbp(avg), delta == null ? (fm.length < ix.length ? 'complete months only' : '') :
+      [delta >= 0 ? '▲ ' : '▼ ', gbp(Math.abs(delta)) + ' a month ' + (delta >= 0 ? 'more' : 'less') + ' than the period before']],
+    ['', 'Spent in the period', gbp(tot), state.noBig ? 'without big one-offs' : 'including big one-offs'],
+    ['', 'Income', gbp(income), 'pay ' + compact(flowSum('salaries', ix)) + ' · other ' + compact(flowSum('other_income', ix))],
+    ['', 'Tax paid', gbp(flowSum('tax', ix)), 'paid directly, net of rebates'],
+    ['', 'Into savings', gbp(flowSum('saved', ix)), 'net of withdrawals'],
+  ];
+  for (const [cls, label, value, d] of tiles) {
+    const t = el('div', { class: 'kpi ' + cls }); t.append(el('div', { class: 'label' }, label), el('div', { class: 'value' }, value));
+    const dd = el('div', { class: 'delta' });
+    if (Array.isArray(d)) { dd.append(el('span', { class: 'arrow' }, d[0]), document.createTextNode(d[1])); } else dd.textContent = d;
+    t.append(dd); box.append(t);
+  }
+}
+
+function monthly(ix) {
+  const box = document.getElementById('monthly'); box.replaceChildren();
+  const W = Math.max(300, box.clientWidth || 960), H = W < 560 ? 220 : 280, ml = 48, mr = 8, mt = 16, mb = 30, pw = W - ml - mr, ph = H - mt - mb;
+  const every = ix.map(i => monthTotal(i) - (state.noBig ? 0 : D.categories[BIG][i]));
+  const big = ix.map(i => state.noBig ? 0 : D.categories[BIG][i]);
+  const AX = niceAxis(Math.max(...ix.map((_, k) => every[k] + big[k]), 1)), max = AX.hi;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Monthly spending columns' });
+  const g = svgEl('g', { class: 'axis' });
+  for (const v of AX.ticks) {
+    const yy = mt + ph - ph * v / max;
+    g.append(svgEl('line', { x1: ml, x2: W - mr, y1: yy, y2: yy, class: v ? 'gridline' : 'baseline' }));
+    const tx = svgEl('text', { x: ml - 8, y: yy + 4, 'text-anchor': 'end' }); tx.textContent = compact(v); g.append(tx);
+  }
+  svg.append(g);
+  const band = pw / ix.length, bw = Math.min(24, band * 0.62);
+  const yv = v => mt + ph - ph * v / max;
+  const selSet = new Set(state.months.filter(i => ix.includes(i)));
+  const full = ix.filter(i => !isProv(i));
+  const avg = full.length ? sum(full.map(i => every[ix.indexOf(i)] + big[ix.indexOf(i)])) / full.length : 0;
+  const labelEvery = Math.ceil(ix.length / Math.max(1, Math.floor(pw / 58)));
+  ix.forEach((i, k) => {
+    const x = ml + band * k + (band - bw) / 2, e = every[k], b = big[k], prov = isProv(i);
+    const col = svgEl('g');
+    const picked = selSet.has(i), dim = selSet.size && !picked;
+    if (picked) col.append(svgEl('rect', { x: ml + band * k + 1, y: mt, width: band - 2, height: ph, rx: 4, fill: css('--s1'), opacity: .1 }));
+    if (e > 0) col.append(svgEl('path', { d: barPath(x, yv(e), bw, mt + ph - yv(e), b > 0 ? 0 : 4), fill: css('--s1'), opacity: (prov ? .45 : 1) * (dim ? .3 : 1) }));
+    if (b > 0) col.append(svgEl('path', { d: barPath(x, yv(e + b), bw, Math.max(0, yv(e) - yv(e + b) - 2), 4), fill: css('--quiet'), opacity: dim ? .4 : 1 }));
+    if (k % labelEvery === 0) {
+      const tx = svgEl('text', { x: x + bw / 2, y: H - 10, 'text-anchor': 'middle', class: 'lbl' }); tx.textContent = mLabel(M[i]); col.append(tx);
+    }
+    const hit = svgEl('rect', { x: ml + band * k, y: mt, width: band, height: ph, class: 'hit', role: 'checkbox', 'aria-checked': String(selSet.has(i)), 'aria-label': `${mLabel(M[i], true)}: ${gbp(e + b)}. Select this month` });
+    hover(hit, ev => showTip(ev, mLabel(M[i], true) + (prov ? ' (provisional)' : ''), [
+      ['Everyday', gbp(e), css('--s1')], ...(b ? [['Big one-offs', gbp(b), css('--quiet')]] : []), ['Total', gbp(e + b)]]));
+    const toggle = kb => { const s = new Set(state.months.filter(j => ix.includes(j))); s.has(i) ? s.delete(i) : s.add(i); selectMonths([...s]);
+      if (kb) requestAnimationFrame(() => { const h = document.querySelectorAll('#monthly .hit')[k]; if (h) h.focus({ preventScroll: true }); }); };
+    hit.addEventListener('click', () => toggle(false));
+    hit.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(true); } });
+    hit.style.cursor = 'pointer';
+    col.append(hit); svg.append(col);
+  });
+  if (avg > 0) {
+    const ya = yv(avg);
+    svg.append(svgEl('line', { x1: ml, x2: W - mr, y1: ya, y2: ya, stroke: css('--ink-2'), 'stroke-width': 1, opacity: .8 }));
+  }
+  box.append(svg);
+  const leg = document.getElementById('month-legend'); leg.replaceChildren();
+  const li = (c, t) => { const l = el('li'); const k = el('i', { class: 'key' }); k.style.background = c; l.append(k, document.createTextNode(t)); leg.append(l); };
+  li(css('--s1'), 'Everyday spending');
+  { const avgFull = ix.filter(i => !isProv(i)); const a = avgFull.length ? sum(avgFull.map(monthTotal)) / avgFull.length : 0;
+    const l = el('li'); const k = el('i', { class: 'key line' }); k.style.background = css('--ink-2'); l.append(k, document.createTextNode('Average month ' + gbp(a))); leg.append(l); }
+  if (!state.noBig) li(css('--quiet'), 'Big one-offs');
+  const bigTot = sum(ix.map(i => D.categories[BIG][i]));
+  document.getElementById('month-note').textContent = [state.noBig && bigTot > 0 ? `${gbp(bigTot)} of big one-offs left out` : '', ix.some(isProv) ? 'paler column is provisional' : ''].filter(Boolean).join(' · ');
+}
+function barPath(x, y, w, h, r) {
+  if (h <= 0) return '';
+  r = Math.min(r, w / 2, h);
+  return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+
+// ---------- selected months (the "Selected months" section follows them) ----------
+function focus() {
+  const ix = periodIx(), set = new Set(ix);
+  const sel = [...new Set(state.months)].filter(i => set.has(i)).sort((a, b) => a - b);
+  const fx = sel.length ? sel : ix;
+  const base = sel.length ? sel : (fullMonths(ix).length ? fullMonths(ix) : ix);
+  const prev = prevOf(ix), pf = prev ? fullMonths(prev) : [];
+  const cmp = sel.length ? (fullMonths(ix).length ? fullMonths(ix) : ix) : pf;
+  const label = !sel.length ? periodLabel() : sel.length <= 3 ? sel.map(i => mLabel(M[i])).join(' + ')
+    : `${sel.length} months, ${mLabel(M[sel[0]])} to ${mLabel(M[sel[sel.length - 1]])}`;
+  return { ix, sel, fx, base, cmp, label, total: state.agg === 'total',
+    cmpLabel: sel.length ? `vs the average month in ${periodLabel().replace(/^[A-Z]/, c => c.toLowerCase())}` : 'vs the period before',
+    aggLabel: state.agg === 'total' ? (sel.length === 1 ? 'that month' : 'total') : 'a month on average' };
+}
+const aggOf = (F, f) => F.total ? sum(F.fx.map(f)) : sum(F.base.map(f)) / Math.max(F.base.length, 1);
+const perMonth = (ms, f) => ms.length ? sum(ms.map(f)) / ms.length : null;
+const chgSpan = (F, f) => {
+  const a = perMonth(F.base, f), p = perMonth(F.cmp, f);
+  if (p == null || Math.abs(p) < 1 || a == null) return null;
+  const d = (a - p) / Math.abs(p) * 100;
+  return el('span', { class: 'chg', title: F.cmpLabel }, Math.abs(d) < 0.5 ? '±0%' : (d > 0 ? '▲' : '▼') + Math.abs(d).toFixed(0) + '%');
+};
+function focusHead(F) {
+  const n = document.getElementById('focus-note');
+  n.textContent = F.sel.length ? `Showing ${F.label}${F.sel.some(isProv) ? ' (includes a provisional month)' : ''}.`
+    : `Showing the whole period (${periodLabel()}). Tap months in the chart above to look at just those.`;
+  for (const b of document.getElementById('agg').children) b.setAttribute('aria-pressed', String(b.dataset.k === state.agg));
+}
+function selectMonths(list) { state.months = list; renderFocus(); monthly(periodIx()); }
+function renderFocus() {
+  const F = focus();
+  focusHead(F); cats(F); trend(F); places(F); sections(F); topItems(F);
+  const sb = document.getElementById('m-clear'); sb.disabled = !F.sel.length;
+  document.getElementById('m-all').disabled = F.sel.length === F.ix.length;
+}
+
+function cats(F) {
+  const box = document.getElementById('cats'); box.replaceChildren();
+  const rows = spendCats().map(c => [c, aggOf(F, i => D.categories[c][i])]).filter(r => Math.abs(r[1]) >= 0.5).sort((a, b) => b[1] - a[1]);
+  const nCats = state.cats.length; state.cats = state.cats.filter(c => rows.some(r => r[0] === c)); if (state.cats.length < nCats) state.payees = [];
+  document.getElementById('cat-clear').hidden = !state.cats.length;
+  document.getElementById('cats-note').textContent = `${F.label} · ${F.aggLabel} · change ${F.cmpLabel}`;
+  const max = Math.max(...rows.map(r => r[1]), 1);
+  for (const [c, v] of rows) {
+    const on = state.cats.includes(c);
+    const row = el('div', { class: 'cat', role: 'button', tabindex: '0', 'aria-pressed': String(on), 'aria-label': `${c}: ${gbp(v)}. ${on ? 'Remove from' : 'Add to'} the trend chart` });
+    const toggle = () => {
+      const k = state.cats.indexOf(c);
+      if (k >= 0) { state.cats.splice(k, 1); state.payees = []; } else { state.cats.push(c); if (state.cats.length > PAL.length) state.cats.shift(); }
+      const F2 = focus(); cats(F2); trend(F2); places(F2); topItems(F2);
+      const again = [...document.querySelectorAll('#cats .cat')].find(x => x.dataset.c === c); if (again && document.activeElement === document.body) again.focus({ preventScroll: true });
+    };
+    row.dataset.c = c;
+    row.addEventListener('click', toggle);
+    row.addEventListener('keydown', ev => { if (ev.target === row && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); toggle(); } });
+    const bar = el('span', { class: 'bar' }); bar.style.width = Math.max(0, v / max * 50) + '%';
+    if (on && state.cats.length > 1) bar.style.background = catColor(c);
+    else if (state.cats.length && !on) bar.style.background = css('--quiet');
+    const br = el('span', { class: 'barrow' }); br.append(bar, el('span', { class: 'amt' }, gbp(v)));
+    const ch = chgSpan(F, i => D.categories[c][i]); if (ch) br.append(ch);
+    const ci = TXC.indexOf(c), fxs = new Set(F.fx);
+    const lst = el('button', { type: 'button', class: 'listlink', 'aria-label': `Open the ${c} payments`, title: 'Open the payments' });
+    lst.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4"/><path d="M13.5 2.5 7.5 8.5"/><path d="M12 9.5v3.25c0 .41-.34.75-.75.75h-8c-.41 0-.75-.34-.75-.75v-8c0-.41.34-.75.75-.75H6.5"/></svg>';
+    lst.addEventListener('click', ev => { ev.stopPropagation(); openDetail(`${c} · ${F.label}`, r => r[2] === ci && fxs.has(r[1])); });
+    br.append(lst);
+    const nm = el('span', { class: 'name' });
+    if (on && state.cats.length > 1) { const sw = el('i', { class: 'sw' }); sw.style.background = catColor(c); nm.append(sw); }
+    nm.append(document.createTextNode(c));
+    row.append(nm, br);
+    box.append(row);
+  }
+  const back = aggOf(F, i => sum(CREDIT.filter(c => D.categories[c]).map(c => D.categories[c][i])));
+  const mb = el('div', { class: 'moneyback' }); mb.append(el('span', {}, 'Less money paid back, cashback and refunds'), el('span', {}, gbp(back)));
+  const tr = el('div', { class: 'total-row' }); tr.append(el('span', {}, F.total ? 'Total' : 'Average month'), el('span', {}, gbp(sum(rows.map(r => r[1])) + back)));
+  box.append(mb, tr);
+}
+
+function trend(F) {
+  const ix = F.fx;
+  const box = document.getElementById('trend'); box.replaceChildren();
+  const sel = state.cats.slice(), L = lastShown(), pay = state.payees.slice(), use = sel.length ? sel : spendCats();
+  const span = []; for (let i = 0; i <= L; i++) span.push(i);
+  const layers = pay.length ? pay.map(p => [p, payeeSeries(p, use, span), pay.length > 1 ? payeeColor(p) : css('--s1')])
+    : sel.length ? sel.map(c => [c, span.map(i => D.categories[c][i]), sel.length > 1 ? catColor(c) : css('--s1')])
+    : [['All spending', span.map(monthTotal), css('--s1')]];
+  const stacked = layers.length > 1;
+  document.getElementById('h-trend').textContent = pay.length === 1 ? pay[0] : pay.length ? `${pay.length} payees` : sel.length === 1 ? sel[0] : sel.length ? `${sel.length} categories` : 'All spending';
+  document.getElementById('trend-sub').textContent = (pay.length && sel.length ? `in ${sel.length === 1 ? sel[0] : sel.length + ' categories'} · ` : '') + (stacked ? 'stacked, each month' : sel.length || pay.length ? 'each month' : 'all categories, each month');
+  const leg = document.getElementById('trend-legend'); leg.replaceChildren();
+  if (stacked) for (const [n, , c] of layers) { const l = el('li'); const k = el('i', { class: 'key' }); k.style.background = c; l.append(k, document.createTextNode(n)); leg.append(l); }
+  const W = Math.max(280, box.clientWidth || 520), H = 200, ml = 46, mr = 10, mt = 12, mb = 26, pw = W - ml - mr, ph = H - mt - mb;
+  const tops = span.map((_, i) => stacked ? sum(layers.map(l => Math.max(0, l[1][i]))) : layers[0][1][i]);
+  const TAX = niceAxis(Math.max(...tops, 1), stacked ? 0 : Math.min(0, ...layers[0][1]), 5), max = TAX.hi, min = TAX.lo;
+  const NN = span.length;
+  const xs = i => ml + pw * i / Math.max(NN - 1, 1), ys = val => mt + ph - ph * (val - min) / (max - min);
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `${document.getElementById('h-trend').textContent} each month` });
+  const ixIn = F.ix.filter(i => i <= L), bwid = Math.max(3, pw / Math.max(NN - 1, 1) * .7);
+  if (ixIn.length) {
+    const x0 = xs(ixIn[0]) - pw / NN / 2, x1 = xs(ixIn[ixIn.length - 1]) + pw / NN / 2;
+    svg.append(svgEl('rect', { x: Math.max(ml, x0), y: mt, width: Math.max(0, Math.min(W - mr, x1) - Math.max(ml, x0)), height: ph, fill: css('--grid'), opacity: F.sel.length ? .3 : .55 }));
+  }
+  for (const i of F.sel) if (i <= L) svg.append(svgEl('rect', { x: Math.max(ml - bwid / 2, xs(i) - bwid / 2), y: mt, width: bwid, height: ph, rx: 2, fill: css('--s4'), opacity: .28 }));
+  for (const val of TAX.ticks) {
+    const yy = ys(val);
+    svg.append(svgEl('line', { x1: ml, x2: W - mr, y1: yy, y2: yy, class: val ? 'gridline' : 'baseline' }));
+    const tx = svgEl('text', { x: ml - 6, y: yy + 4, 'text-anchor': 'end', class: 'lbl' }); tx.textContent = compact(val); svg.append(tx);
+  }
+  if (min < 0) svg.append(svgEl('line', { x1: ml, x2: W - mr, y1: ys(0), y2: ys(0), class: 'baseline' }));
+  const years = [...new Set(M.slice(0, NN).map(m => m.slice(0, 4)))];
+  for (const yr of years) { const i = M.indexOf(yr + '-01'); if (i >= 0 && i < NN) { const tx = svgEl('text', { x: xs(i), y: H - 8, 'text-anchor': i === 0 ? 'start' : 'middle', class: 'lbl' }); tx.textContent = yr; svg.append(tx); } }
+  if (stacked) {
+    let base = span.map(() => 0);
+    for (const [, v, c] of layers) {
+      const topv = span.map((_, i) => base[i] + Math.max(0, v[i]));
+      const d = 'M' + span.map((_, i) => xs(i) + ',' + ys(topv[i])).join('L') + 'L' + span.map((_, i) => xs(NN - 1 - i) + ',' + ys(base[NN - 1 - i])).join('L') + 'Z';
+      svg.append(svgEl('path', { d, fill: c, opacity: .85, stroke: css('--surface'), 'stroke-width': .75, 'stroke-linejoin': 'round' }));
+      base = topv;
+    }
+  } else {
+    const v = layers[0][1], s1 = layers[0][2];
+    const pts = v.map((val, i) => [xs(i), ys(val)]);
+    svg.append(svgEl('path', { d: 'M' + pts.map(p => p.join(',')).join('L') + `L${xs(NN - 1)},${ys(Math.max(min, 0))}L${xs(0)},${ys(Math.max(min, 0))}Z`, fill: s1, opacity: .1 }));
+    svg.append(svgEl('path', { d: 'M' + pts.map(p => p.join(',')).join('L'), fill: 'none', stroke: s1, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    const end = pts[Math.min(lastFull, NN - 1)];
+    svg.append(svgEl('circle', { cx: end[0], cy: end[1], r: 4.5, fill: s1, stroke: css('--surface'), 'stroke-width': 2 }));
+  }
+  const cross = svgEl('line', { y1: mt, y2: mt + ph, stroke: css('--axis'), 'stroke-width': 1, opacity: 0 });
+  svg.append(cross);
+  const hit = svgEl('rect', { x: ml, y: mt, width: pw, height: ph, class: 'hit', 'aria-label': 'Monthly values; tap a month to see its payments' });
+  const at = ev => { const r = svg.getBoundingClientRect(); const px = ((ev.clientX ?? r.left + r.width) - r.left) / r.width * W; return Math.max(0, Math.min(NN - 1, Math.round((px - ml) / pw * (NN - 1)))); };
+  hover(hit, ev => { const i = ev.type === 'focus' ? Math.min(lastFull, NN - 1) : at(ev); cross.setAttribute('x1', xs(i)); cross.setAttribute('x2', xs(i)); cross.setAttribute('opacity', 1);
+    const rows = layers.slice().reverse().map(([n, v, c]) => [n, gbp(v[i]), c, !stacked]);
+    if (stacked) rows.push(['Total', gbp(sum(layers.map(l => l[1][i])))]);
+    showTip(ev, mLabel(M[i], true) + (isProv(i) ? ' (provisional)' : ''), rows); });
+  hit.addEventListener('pointerleave', () => cross.setAttribute('opacity', 0));
+  const cis = new Set(sel.map(c => TXC.indexOf(c))), pset = new Set(pay.map(p => p.slice(0, 40)));
+  const inSel = row => (sel.length ? cis.has(row[2]) : true) && (pay.length ? pset.has(row[4]) : true);
+  const selName = pay.length ? pay.join(', ') : sel.length === 1 ? sel[0] : sel.length ? sel.join(', ') : 'All spending';
+  hit.style.cursor = 'pointer';
+  hit.addEventListener('click', ev => { const i = at(ev); openDetail(`${selName} · ${mLabel(M[i], true)}`, row => inSel(row) && row[1] === i, sel.length !== 1 ? 'cat' : null); });
+  svg.append(hit); box.append(svg);
+  const lb = document.getElementById('trend-list'), ixs = new Set(ix), n = TX.rows.filter(r => inSel(r) && ixs.has(r[1]) && !(state.noBig && TXC[r[2]] === BIG)).length;
+  lb.textContent = `See the ${n.toLocaleString(LOC)} ${pay.length === 1 ? '' : sel.length === 1 ? sel[0] + ' ' : ''}payments${pay.length === 1 ? ' to ' + pay[0] : ''} in ${F.sel.length ? 'the selected months' : 'this period'}`;
+  lb.onclick = () => openDetail(`${selName} · ${F.label}`, row => inSel(row) && ixs.has(row[1]), sel.length !== 1 ? 'cat' : null);
+  const fval = i => pay.length ? sum(layers.map(l => l[1][i] || 0)) : sel.length ? sum(sel.map(c => D.categories[c][i])) : monthTotal(i);
+  document.getElementById('trend-note').textContent = F.sel.length
+    ? `${gbp(aggOf(F, fval))} ${F.aggLabel} in the selected months (highlighted).`
+    : `${gbp(sum(ix.map(fval)))} in the period (shaded), ${gbp(perMonth(F.base, fval) || 0)} a month.` + (stacked ? '' : ` Dot marks ${mLabel(M[lastFull], true)}.`);
+}
+
+const OPEN_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4"/><path d="M13.5 2.5 7.5 8.5"/><path d="M12 9.5v3.25c0 .41-.34.75-.75.75h-8c-.41 0-.75-.34-.75-.75v-8c0-.41.34-.75.75-.75H6.5"/></svg>';
+function openBtn(label, fn) {
+  const b = el('button', { type: 'button', class: 'listlink', 'aria-label': label, title: label }); b.innerHTML = OPEN_ICON;
+  b.addEventListener('click', ev => { ev.stopPropagation(); fn(); }); return b;
+}
+// a bar row that toggles a selection when tapped, with an open button for the side panel
+function pickRow(name, on, swatch, onToggle, openLabel, onOpen) {
+  const row = el('div', { class: 'cat', role: 'button', tabindex: '0', 'aria-pressed': String(on) });
+  row.addEventListener('click', onToggle);
+  row.addEventListener('keydown', ev => { if (ev.target === row && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); onToggle(); } });
+  const nm = el('span', { class: 'name' });
+  if (swatch) { const sw = el('i', { class: 'sw' }); sw.style.background = swatch; nm.append(sw); }
+  nm.append(document.createTextNode(name));
+  row.append(nm);
+  return [row, openBtn(openLabel, onOpen)];
+}
+const payeeColor = p => css(PAL[Math.max(0, state.payees.indexOf(p)) % PAL.length]);
+// monthly series for a payee within the categories in use (catmerch is payee spending per category per month)
+function payeeSeries(name, use, span) {
+  return span.map(i => sum(use.map(c => ((D.catmerch[c] || {})[name] || [])[i] || 0)));
+}
+
+function places(F) {
+  const ix = F.fx;
+  const box = document.getElementById('places'); box.replaceChildren();
+  const sel = state.cats.slice(), use = sel.length ? sel : spendCats();
+  const m = new Map();
+  for (const c of use) {
+    const cm = D.catmerch[c]; if (!cm) continue;
+    for (const [name, arr] of Object.entries(cm)) { const v = aggOf(F, i => arr[i]); if (!m.has(name)) m.set(name, {}); m.get(name)[c] = (m.get(name)[c] || 0) + v; }
+  }
+  const rows = [...m].map(([name, parts]) => [name, parts, sum(Object.values(parts))]).filter(r => r[2] >= 0.5 && r[0] !== 'Other').sort((a, b) => b[2] - a[2]).slice(0, 12);
+  document.getElementById('h-places').textContent = sel.length === 1 ? `Paid to: ${sel[0]}` : sel.length ? `Paid to: these ${sel.length} categories` : 'Biggest payees, all categories';
+  const pn = document.getElementById('places-note'); pn.replaceChildren(`${F.label} · ${F.aggLabel}` + (sel.length > 1 ? ' · colours match the categories' : '') + '. Tap a payee to show it on the chart above; the open button lists its payments.');
+  if (state.payees.length) { const c = el('button', { type: 'button', class: 'linkbtn' }, ' Clear payees'); c.addEventListener('click', () => { state.payees = []; const F2 = focus(); places(F2); trend(F2); }); pn.append(' ', c); }
+  const max = Math.max(...rows.map(r => r[2]), 1);
+  const cis = new Set(use.map(c => TXC.indexOf(c))), ixs = new Set(ix);
+  for (const [name, parts, v] of rows) {
+    const on = state.payees.includes(name);
+    const [r, ob] = pickRow(name, on, on && state.payees.length > 1 ? payeeColor(name) : null, () => {
+      const k = state.payees.indexOf(name);
+      if (k >= 0) state.payees.splice(k, 1); else { state.payees.push(name); if (state.payees.length > PAL.length) state.payees.shift(); }
+      const F2 = focus(); places(F2); trend(F2);
+    }, `Open the payments to ${name}`, () => openDetail(`${name} · ${F.label}`, row => row[4] === name.slice(0, 40) && ixs.has(row[1]) && cis.has(row[2]), sel.length > 1 ? 'cat' : null));
+    const sb = el('span', { class: 'sbar' }); sb.style.width = (v / max * 50) + '%';
+    for (const c of use) { const pv = parts[c]; if (!pv || pv <= 0) continue; const seg = el('span'); seg.style.width = (pv / v * 100) + '%';
+      seg.style.background = state.payees.length && !on ? css('--quiet') : on && state.payees.length > 1 ? payeeColor(name) : sel.length > 1 ? catColor(c) : css('--s1'); sb.append(seg); }
+    const br = el('span', { class: 'barrow' }); br.append(sb, el('span', { class: 'amt' }, gbp(v)), ob);
+    r.append(br); box.append(r);
+  }
+  if (!rows.length) box.append(el('p', { class: 'note' }, 'No payments in these months.'));
+}
+
+function sections(F) {
+  const ix = F.fx;
+  const sb = document.getElementById('sec-src');
+  if (!sb.children.length) for (const [k, label] of [['g', 'Supermarket deliveries'], ['o', 'Other online retailers'], ['all', 'Both']]) {
+    const b = el('button', { type: 'button', 'data-k': k }, label); b.addEventListener('click', () => { state.src = k; const F2 = focus(); sections(F2); topItems(F2); }); sb.append(b);
+  }
+  for (const b of sb.children) b.setAttribute('aria-pressed', String(b.dataset.k === state.src));
+  const src = state.src === 'all' ? ['g', 'o'] : [state.src];
+  const S = TX.sections;
+  const mval = s => i => sum(src.map(k => ((D.sections[k] || {})[s] || [])[i] || 0));
+  const rows = S.map(s => [s, aggOf(F, mval(s))]).filter(r => r[1] >= 0.5).sort((a, b) => b[1] - a[1]);
+  state.secs = state.secs.filter(s => rows.some(r => r[0] === s));
+  const tot = sum(rows.map(r => r[1]));
+  const box = document.getElementById('sections'); box.replaceChildren();
+  const max = Math.max(...rows.map(r => r[1]), 1), ixs = new Set(ix);
+  const srcOk = row => state.src === 'all' || (state.src === 'g') === (row[10] === 1);
+  for (const [s, v] of rows) {
+    const on = state.secs.includes(s), si = S.indexOf(s);
+    const [r, ob] = pickRow(s, on, null, () => {
+      const k = state.secs.indexOf(s); if (k >= 0) state.secs.splice(k, 1); else state.secs.push(s);
+      const F2 = focus(); sections(F2); topItems(F2);
+    }, `Open the ${s} items`, () => openDetail(`${s} · ${F.label}`, row => ixs.has(row[1]) && srcOk(row) && row[7].some(it => it[2] === si), null, si));
+    const bar = el('span', { class: 'bar' }); bar.style.width = (v / max * 46) + '%';
+    if (state.secs.length && !on) bar.style.background = css('--quiet');
+    const br = el('span', { class: 'barrow' }); br.append(bar, el('span', { class: 'amt' }, gbp(v)), el('span', { class: 'share' }, (v / tot * 100).toFixed(0) + '%'));
+    const ch = chgSpan(F, mval(s)); if (ch) br.append(ch);
+    br.append(ob); r.append(br); box.append(r);
+  }
+  if (!rows.length) box.append(el('p', { class: 'note' }, 'No itemised receipts in these months.'));
+  const groc = aggOf(F, i => (D.categories.Groceries || [])[i] || 0), gi = aggOf(F, i => D.groc_itemised[i] || 0);
+  const head = `${F.label} · ${F.aggLabel} · change ${F.cmpLabel}. `;
+  const tail = ' Tap sections to filter the top items alongside; the open button lists the items.';
+  const note = document.getElementById('sec-note');
+  if (state.src === 'g') note.textContent = head + `From itemised supermarket delivery receipts: ${gbp(gi)} of ${gbp(groc)} grocery spending (${groc > 0 ? (gi / groc * 100).toFixed(0) : 0}%). In-store purchases have no itemised receipt, so they aren't in this breakdown.` + tail;
+  else if (state.src === 'o') note.textContent = head + 'From emailed receipts for online orders.' + tail;
+  else note.textContent = head + 'From every itemised receipt: supermarket deliveries and other online retailers.' + tail;
+}
+
+// top items (or item types) in the categories ticked in "Where it goes" and the sections picked alongside
+function topItems(F) {
+  const box = document.getElementById('topitems'); box.replaceChildren();
+  const by = state.topBy || 'item';
+  for (const b of document.getElementById('top-by').children) b.setAttribute('aria-pressed', String(b.dataset.k === by));
+  const cis = state.cats.length ? new Set(state.cats.map(c => TXC.indexOf(c))) : null;
+  const sis = state.secs.length ? new Set(state.secs.map(s => TX.sections.indexOf(s))) : null;
+  const fxs = new Set(F.fx), bs = new Set(F.base), nb = Math.max(F.base.length, 1);
+  const srcOk = row => state.src === 'all' || (state.src === 'g') === (row[10] === 1);
+  const key = n => n.toLowerCase().replace(/\.\.\.$/, '').replace(/\s+/g, ' ').trim();
+  const agg = new Map();
+  for (const r of TX.rows) {
+    if (!r[7].length || !fxs.has(r[1]) && !bs.has(r[1])) continue;
+    if (cis ? !cis.has(r[2]) : CREDIT.includes(TXC[r[2]]) || (state.noBig && TXC[r[2]] === BIG)) continue;
+    if (!srcOk(r)) continue;
+    for (const it of r[7]) {
+      if (sis && !sis.has(it[2])) continue;
+      const k = by === 'type' ? 't' + it[3] : key(it[0]);
+      if (!agg.has(k)) agg.set(k, { name: by === 'type' ? (TX.types[it[3]] || 'Other') : it[0].replace(/\.\.\.$/, '…'), raw: it[0], ti: it[3], tot: 0, base: 0, n: 0 });
+      const a = agg.get(k);
+      if (fxs.has(r[1])) { a.tot += it[1]; a.n++; }
+      if (bs.has(r[1])) a.base += it[1];
+    }
+  }
+  const val = a => F.total ? a.tot : a.base / nb;
+  const list = [...agg.values()].filter(a => val(a) >= 0.5).sort((a, b) => val(b) - val(a)).slice(0, 15);
+  const what = [cis ? state.cats.join(', ') : 'all categories', sis ? state.secs.join(', ') : ''].filter(Boolean).join(' · ');
+  document.getElementById('h-top').textContent = by === 'type' ? 'Top item types' : 'Top items';
+  document.getElementById('top-note').textContent = `${what} · ${F.label} · ${F.aggLabel}. Follows the categories picked in Where it goes and the sections picked alongside. The open button lists them.`;
+  const max = Math.max(...list.map(val), 1);
+  for (const a of list) {
+    const v = val(a);
+    const r = el('div', { class: 'cat static' });
+    const nm = el('span', { class: 'name' }, a.name); nm.append(el('span', { class: 'cnt', title: 'Times bought' }, '×' + a.n));
+    const bar = el('span', { class: 'bar' }); bar.style.width = (v / max * 46) + '%';
+    const filt = by === 'type' ? (it => it[3] === a.ti) : (it => key(it[0]) === key(a.raw));
+    const ob = openBtn(`Open ${a.name}`, () => { state.dview = by; setSorts(false); openDetail(`${a.name} · ${F.label}`, row => fxs.has(row[1]) && (cis ? cis.has(row[2]) : true) && srcOk(row) && row[7].some(it => filt(it) && (!sis || sis.has(it[2]))), null, it => filt(it) && (!sis || sis.has(it[2]))); });
+    const br = el('span', { class: 'barrow' }); br.append(bar, el('span', { class: 'amt' }, gbp(v)), ob);
+    r.append(nm, br); box.append(r);
+  }
+  if (!list.length) box.append(el('p', { class: 'note' }, cis ? 'No itemised receipts for these categories and months. Try Both receipt types, or other categories.' : 'No itemised receipts in these months.'));
+}
+for (const b of document.getElementById('top-by').children) b.addEventListener('click', () => { state.topBy = b.dataset.k; topItems(focus()); });
+
+function shopsPanel(ix) {
+  const fm = fullMonths(ix).length ? fullMonths(ix) : ix, S = D.shops;
+  const g = k => sum(fm.map(i => S[k][i] || 0)), n = Math.max(fm.length, 1);
+  const bn = g('bn'), b = g('b'), tn = g('tn'), t = g('t');
+  const kb = document.getElementById('shop-kpis'); kb.replaceChildren();
+  for (const [label, value, d] of [
+    ['Large supermarket trips a month', (bn / n).toFixed(1), `${gbp(b / n)} a month · ${gbp(bn ? b / bn : 0, 2)} a trip · ${(g('on') / n).toFixed(1)} online, ${((bn - g('on')) / n).toFixed(1)} in store`],
+    ['Local shop trips a month', (tn / n).toFixed(1), `${gbp(t / n)} a month · ${gbp(tn ? t / tn : 0, 2)} a trip`],
+    ['Local shops\' share of groceries', ((t / Math.max(b + t, 1)) * 100).toFixed(0) + '%', `about ${(tn / n / 4.35).toFixed(1)} local shop trips a week`]]) {
+    const k = el('div', { class: 'kpi' }); k.append(el('div', { class: 'label' }, label), el('div', { class: 'value' }, value), el('div', { class: 'delta' }, d)); kb.append(k);
+  }
+  // does shopping more often mean spending more?
+  const fd = document.getElementById('shop-finding');
+  if (fm.length >= 6) {
+    const cnt = fm.map(i => S.tn[i] || 0), srt = cnt.slice().sort((a, b) => a - b), med = srt[Math.floor(srt.length / 2)];
+    const hi = fm.filter(i => (S.tn[i] || 0) >= med), lo = fm.filter(i => (S.tn[i] || 0) < med);
+    const avg = (ms, f) => ms.length ? sum(ms.map(f)) / ms.length : 0;
+    const tot = i => (S.b[i] || 0) + (S.t[i] || 0);
+    if (hi.length && lo.length) {
+      const A = avg(hi, tot), B = avg(lo, tot), Ab = avg(hi, i => S.b[i] || 0), Bb = avg(lo, i => S.b[i] || 0);
+      const pct = B ? (A - B) / B * 100 : 0, pb = Bb ? (Ab - Bb) / Bb * 100 : 0;
+      fd.textContent = `In the ${hi.length} months with ${med} or more local shop trips, groceries came to ${gbp(A)} a month: ${Math.abs(pct).toFixed(0)}% ${pct >= 0 ? 'more' : 'less'} than the ${lo.length} months with fewer (${gbp(B)}). ` +
+        (pb > -5 ? `Large supermarket spending in those months was ${Math.abs(pb).toFixed(0)}% ${pb >= 0 ? 'higher' : 'lower'}, so the local shop trips came on top of the large supermarket shopping rather than replacing it.`
+                 : `Large supermarket spending in those months was ${Math.abs(pb).toFixed(0)}% lower, so local shop trips partly replaced large supermarket shopping.`);
+    } else fd.textContent = '';
+  } else fd.textContent = 'Pick a longer period to compare busy and quiet months.';
+  fd.hidden = !fd.textContent;
+  // chart: stacked columns (big, top-up) with the number of top-up shops as a line
+  const box = document.getElementById('shopchart'); box.replaceChildren();
+  const W = Math.max(300, box.clientWidth || 960), H = W < 560 ? 220 : 250, ml = 48, mr = 34, mt = 14, mb = 28, pw = W - ml - mr, ph = H - mt - mb;
+  const SAX = niceAxis(Math.max(...ix.map(i => (S.b[i] || 0) + (S.t[i] || 0)), 1)), max = SAX.hi, nInt = SAX.ticks.length - 1;
+  const cstep = Math.max(1, Math.ceil(Math.max(...ix.map(i => S.tn[i] || 0), 1) / nInt)), cmax = cstep * nInt;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Grocery spending each month, large supermarkets and local shops' });
+  SAX.ticks.forEach((v, k) => {
+    const yy = mt + ph - ph * v / max;
+    svg.append(svgEl('line', { x1: ml, x2: W - mr, y1: yy, y2: yy, class: k ? 'gridline' : 'baseline' }));
+    const tx = svgEl('text', { x: ml - 8, y: yy + 4, 'text-anchor': 'end', class: 'lbl' }); tx.textContent = compact(v); svg.append(tx);
+    const tc = svgEl('text', { x: W - mr + 6, y: yy + 4, class: 'lbl' }); tc.textContent = cstep * k; svg.append(tc);
+  });
+  const band = pw / ix.length, bw = Math.min(22, band * .62), yv = v => mt + ph - ph * v / max, yc = v => mt + ph - ph * v / cmax;
+  const labelEvery = Math.ceil(ix.length / Math.max(1, Math.floor(pw / 58)));
+  const c1 = css('--s1'), c2 = css('--s2'), c3 = css('--s4'), ci = css('--ink-2');
+  const pts = [];
+  ix.forEach((i, k) => {
+    const x = ml + band * k + (band - bw) / 2, oo = Math.max(0, S.o[i] || 0), bs = Math.max(0, (S.b[i] || 0) - oo), ll = Math.max(0, S.t[i] || 0), prov = isProv(i);
+    if (oo > 0) svg.append(svgEl('path', { d: barPath(x, yv(oo), bw, mt + ph - yv(oo), bs + ll > 0 ? 0 : 3), fill: c1, opacity: prov ? .45 : 1 }));
+    if (bs > 0) svg.append(svgEl('path', { d: barPath(x, yv(oo + bs), bw, Math.max(0, yv(oo) - yv(oo + bs) - (oo > 0 ? 1.5 : 0)), ll > 0 ? 0 : 3), fill: c3, opacity: prov ? .45 : 1 }));
+    if (ll > 0) svg.append(svgEl('path', { d: barPath(x, yv(oo + bs + ll), bw, Math.max(0, yv(oo + bs) - yv(oo + bs + ll) - 1.5), 3), fill: c2, opacity: prov ? .45 : 1 }));
+    pts.push([x + bw / 2, yc(S.tn[i] || 0)]);
+    if (k % labelEvery === 0) { const tx = svgEl('text', { x: x + bw / 2, y: H - 9, 'text-anchor': 'middle', class: 'lbl' }); tx.textContent = mLabel(M[i]); svg.append(tx); }
+  });
+  svg.append(svgEl('path', { d: 'M' + pts.map(p => p.join(',')).join('L'), fill: 'none', stroke: ci, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }));
+  for (const p of pts) svg.append(svgEl('circle', { cx: p[0], cy: p[1], r: 2.5, fill: ci }));
+  ix.forEach((i, k) => {
+    const hit = svgEl('rect', { x: ml + band * k, y: mt, width: band, height: ph, class: 'hit', 'aria-label': `${mLabel(M[i], true)} grocery spending` });
+    hover(hit, ev => showTip(ev, mLabel(M[i], true) + (isProv(i) ? ' (provisional)' : ''), [
+      [`Local shops (${S.tn[i] || 0} trips)`, gbp(S.t[i] || 0), c2], [`Large supermarkets, in store (${(S.bn[i] || 0) - (S.on[i] || 0)})`, gbp((S.b[i] || 0) - (S.o[i] || 0)), c3],
+      [`Large supermarkets, online (${S.on[i] || 0})`, gbp(S.o[i] || 0), c1], ['Total', gbp((S.b[i] || 0) + (S.t[i] || 0))]]));
+    const open = () => openDetail(`Grocery spending · ${mLabel(M[i], true)}`, row => row[1] === i && row[9] !== '', 'shop');
+    hit.addEventListener('click', open); hit.addEventListener('keydown', ev => { if (ev.key === 'Enter') open(); });
+    hit.style.cursor = 'pointer'; svg.append(hit);
+  });
+  box.append(svg);
+  const leg = document.getElementById('shop-legend'); leg.replaceChildren();
+  for (const [c, t2, line] of [[c1, 'Large supermarkets: online deliveries'], [c3, 'Large supermarkets: in store'], [c2, 'Local shops'], [ci, 'Number of local shop trips (right scale)', true]]) {
+    const l = el('li'); const k = el('i', { class: 'key' + (line ? ' line' : '') }); k.style.background = c; l.append(k, document.createTextNode(t2)); leg.append(l);
+  }
+}
+
+function who(F) {
+  const st = document.getElementById('who-stack'), tb = document.getElementById('who-table');
+  st.replaceChildren(); tb.replaceChildren();
+  document.getElementById('who-note').textContent = `${F.label} · ${F.aggLabel} · by card or account used`;
+  const vals = WHO.map(([k, label, c]) => [label, aggOf(F, i => (D.who[k] || [])[i] || 0), css(c)]);
+  const tot = sum(vals.map(v => Math.max(0, v[1])));
+  for (const [label, v, c] of vals) {
+    const seg = el('div'); seg.style.width = (Math.max(0, v) / tot * 100) + '%'; seg.style.background = c; st.append(seg);
+    const k = el('i', { class: 'key' }); k.style.background = c;
+    tb.append(k, el('span', {}, label), el('span', { class: 'num' }, gbp(v)), el('span', { class: 'num share' }, (v / tot * 100).toFixed(0) + '%'));
+  }
+}
+
+function flow(ix) {
+  const box = document.getElementById('flow'); box.replaceChildren();
+  const series = [
+    ['Income', ix.map(i => (D.flows.salaries?.[i] || 0) + (D.flows.other_income?.[i] || 0)), css('--s1')],
+    ['Spending', ix.map(monthTotal), css('--s2')],
+    ['Tax', ix.map(i => D.flows.tax?.[i] || 0), css('--s3')],
+  ];
+  const leg = document.getElementById('flow-legend'); leg.replaceChildren();
+  for (const [n, , c] of series) { const l = el('li'); const k = el('i', { class: 'key line' }); k.style.background = c; l.append(k, document.createTextNode(n)); leg.append(l); }
+  const W = Math.max(280, box.clientWidth || 520), H = 230, ml = 46, mr = 70, mt = 12, mb = 26, pw = W - ml - mr, ph = H - mt - mb;
+  const FAX = niceAxis(Math.max(...series.flatMap(s => s[1]), 1)), max = FAX.hi;
+  const n = ix.length, xs = k => ml + (n === 1 ? pw / 2 : pw * k / (n - 1)), ys = v => mt + ph - ph * Math.max(0, v) / max;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Income, spending and tax each month' });
+  for (const v of FAX.ticks) {
+    const yy = ys(v);
+    svg.append(svgEl('line', { x1: ml, x2: ml + pw, y1: yy, y2: yy, class: v ? 'gridline' : 'baseline' }));
+    const tx = svgEl('text', { x: ml - 6, y: yy + 4, 'text-anchor': 'end', class: 'lbl' }); tx.textContent = compact(v); svg.append(tx);
+  }
+  const lab = Math.ceil(n / Math.max(1, Math.floor(pw / 58)));
+  ix.forEach((i, k) => { if (k % lab === 0) { const tx = svgEl('text', { x: xs(k), y: H - 8, 'text-anchor': 'middle', class: 'lbl' }); tx.textContent = mLabel(M[i]); svg.append(tx); } });
+  const ends = [];
+  for (const [name, v, c] of series) {
+    svg.append(svgEl('path', { d: 'M' + v.map((val, k) => xs(k) + ',' + ys(val)).join('L'), fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    ends.push([name, ys(v[n - 1]), c]);
+    svg.append(svgEl('circle', { cx: xs(n - 1), cy: ys(v[n - 1]), r: 4, fill: c, stroke: css('--surface'), 'stroke-width': 2 }));
+  }
+  ends.sort((a, b) => a[1] - b[1]);
+  for (let k = 1; k < ends.length; k++) if (ends[k][1] - ends[k - 1][1] < 13) ends[k][1] = ends[k - 1][1] + 13;
+  for (const [name, yy] of ends) { const tx = svgEl('text', { x: ml + pw + 8, y: yy + 4, class: 'lbl-2' }); tx.textContent = name; svg.append(tx); }
+  const cross = svgEl('line', { y1: mt, y2: mt + ph, stroke: css('--axis'), 'stroke-width': 1, opacity: 0 }); svg.append(cross);
+  const hit = svgEl('rect', { x: ml, y: mt, width: pw, height: ph, class: 'hit', 'aria-label': 'Monthly income, spending and tax; see the year table below' });
+  hover(hit, ev => {
+    const r = svg.getBoundingClientRect(); const px = ev.type === 'focus' ? xs(n - 1) : ((ev.clientX - r.left) / r.width) * W;
+    const k = Math.max(0, Math.min(n - 1, Math.round((px - ml) / (pw / Math.max(n - 1, 1)))));
+    cross.setAttribute('x1', xs(k)); cross.setAttribute('x2', xs(k)); cross.setAttribute('opacity', 1);
+    showTip(ev, mLabel(M[ix[k]], true) + (isProv(ix[k]) ? ' (provisional)' : ''), series.map(([nm, v, c]) => [nm, gbp(v[k]), c, true]));
+  });
+  hit.addEventListener('pointerleave', () => cross.setAttribute('opacity', 0));
+  svg.append(hit); box.append(svg);
+}
+
+function years() {
+  const t = document.getElementById('years'); t.replaceChildren();
+  const yrs = [...new Set(M.map(m => m.slice(0, 4)))];
+  const partial = yr => !M.includes(yr + '-12') || M.some(m => m.startsWith(yr) && D.provisional[m]);
+  const keep = a => state.noProv ? a.filter(i => !isProv(i)) : a;
+  const groups = yrs.map(yr => [yr + (partial(yr) ? ' so far' : ''), keep(idx(yr + '-01', yr + '-12'))]).filter(g => g[1].length);
+  for (const yr of yrs.map(Number)) {
+    if (!M.includes(yr + '-' + TYA)) continue;
+    const done = M.includes((yr + 1) + '-' + TYB);
+    groups.push([`Tax year ${yr}/${String(yr + 1).slice(2)}` + (done ? '' : ' so far'), keep(idx(yr + '-' + TYA, (yr + 1) + '-' + TYB))]);
+  }
+  const cols = [['', null], ['Income', ix => flowSum('salaries', ix) + flowSum('other_income', ix)], ['Spending', ix => sum(ix.map(i => sum(catNames.map(c => D.categories[c][i]))))],
+    ['of which big one-offs', ix => catSum(BIG, ix)], ['Tax', ix => flowSum('tax', ix)], ['Into savings', ix => flowSum('saved', ix)], ['Work costs claimed back', ix => flowSum('claimed', ix)]];
+  const hr = el('tr'); for (const [h] of cols) hr.append(el('th', {}, h)); t.append(el('thead')); t.tHead.append(hr);
+  const tb = el('tbody');
+  for (const [name, ix] of groups) { const r = el('tr'); r.append(el('td', {}, name)); for (const [, f] of cols.slice(1)) r.append(el('td', {}, gbp(f(ix)))); tb.append(r); }
+  t.append(tb);
+}
+
+function heat(ix) {
+  const t = document.getElementById('heat'); t.replaceChildren();
+  const hr = el('tr'); hr.append(el('th', {}, 'Category'));
+  for (const i of ix) hr.append(el('th', { class: isProv(i) ? 'prov' : '' }, mLabel(M[i])));
+  hr.append(el('th', {}, 'Total')); const th = el('thead'); th.append(hr); t.append(th);
+  const tb = el('tbody');
+  const rowsC = catNames.filter(c => !(state.noBig && c === BIG)).map(c => [c, catSum(c, ix)]).filter(r => Math.abs(r[1]) >= 0.5)
+    .sort((a, b) => (CREDIT.includes(a[0]) - CREDIT.includes(b[0])) || b[1] - a[1]);
+  const rgb = css('--heat');
+  for (const [c, tot] of rowsC) {
+    const r = el('tr'); const nameTd = el('td', { class: 'rowname' }, c); r.append(nameTd);
+    const ci = TXC.indexOf(c), ixs = new Set(ix);
+    onActivate(nameTd, () => openDetail(`${c} · ${periodLabel()}`, row => row[2] === ci && ixs.has(row[1])));
+    const vals = ix.map(i => D.categories[c][i]); const mx = Math.max(...vals.map(Math.abs), 1);
+    vals.forEach((v, k) => {
+      const td = el('td', { class: 'c' }, Math.abs(v) < 0.5 ? '·' : plain(v));
+      if (Math.abs(v) >= 0.5) { const mi = ix[k]; td.setAttribute('aria-label', `${c}, ${mLabel(M[mi], true)}: ${gbp(v)}. Show payments`);
+        onActivate(td, () => openDetail(`${c} · ${mLabel(M[mi], true)}`, row => row[2] === ci && row[1] === mi)); }
+      const a = CREDIT.includes(c) ? 0 : Math.max(0, v) / mx;
+      if (a > 0.02) { td.style.background = `rgba(${rgb},${(0.08 + a * 0.82).toFixed(2)})`; if (a > 0.55) td.style.color = '#fff'; }
+      r.append(td);
+    });
+    r.append(el('td', {}, gbp(tot))); tb.append(r);
+  }
+  const s = el('tr', { class: 'sum' }); s.append(el('td', {}, 'Total'));
+  for (const i of ix) { const td = el('td', {}, plain(monthTotal(i))); onActivate(td, () => openDetail(`All spending · ${mLabel(M[i], true)}`, row => row[1] === i, 'cat')); s.append(td); }
+  s.append(el('td', {}, gbp(sum(ix.map(monthTotal))))); tb.append(s); t.append(tb);
+}
+
+const STATUS = {
+  paid: ['Paid', '--s3', 'Latest expected payment came on time, at the usual amount'],
+  changed: ['Amount changed', '--s4', 'Latest payment came on time but at a different amount from usual'],
+  missed: ['Missed', '--s2', 'The latest expected payment has not shown up on the statements yet'],
+  stopped: ['Stopped', '--quiet', 'No payment for well over the usual gap'],
+};
+const stMarker = s => { const [label, c, tipText] = STATUS[s] || STATUS.paid; const sp = el('span', { class: 'st ' + s, title: tipText }); sp.style.color = css(c); const lab = el('span', {}, label); lab.style.color = css('--ink'); sp.append(el('i'), lab); return sp; };
+function regular() {
+  const t = document.getElementById('regular'); t.replaceChildren();
+  const [sk, sd] = state.regSort;
+  const whoName = w => w === 'Joint' ? 'Joint account' : w === 'Unknown' ? 'Not known' : w;
+  const catOf = r => r.category + (r.claimed ? ' · ' + r.claimed : '');
+  const SO = { missed: 0, changed: 1, paid: 2, stopped: 3 };
+  const val = (r, k) => k === 'category' ? catOf(r) : k === 'who' ? whoName(r.who) : k === 'status' ? SO[r.status] : r[k];
+  const cmp = (a, b) => { const x = val(a, sk), y = val(b, sk);
+    return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y))) * sd || b.per_year - a.per_year; };
+  const all = D.recurring.filter(r => state.regStopped || r.status !== 'stopped');
+  const R = all.slice().sort(cmp);
+  const cols = [['status', 'Status'], ['name', 'Payee'], ['category', 'Category'], ['frequency', 'How often'], ['amount', 'Usual amount'], ['per_year', 'A year'], ['who', 'Who'], ['last', 'Last paid']];
+  const hr = el('tr');
+  for (const [k, h] of cols) {
+    const th = el('th', { class: 'sortable', tabindex: '0', 'aria-sort': k === sk ? (sd > 0 ? 'ascending' : 'descending') : 'none' }, h);
+    const go = () => { state.regSort = [k, k === sk ? -sd : (['amount', 'per_year', 'last'].includes(k) ? -1 : 1)]; regular(); };
+    th.addEventListener('click', go); th.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    hr.append(th);
+  }
+  const th = el('thead'); th.append(hr); t.append(th);
+  const tb = el('tbody');
+  const left = 'text-align:left;font-family:var(--font-ui)';
+  const fmtD = d => new Date(d).toLocaleDateString(LOC, { day: 'numeric', month: 'short', year: '2-digit' });
+  const row = r => { const tr = el('tr', { class: r.status === 'stopped' ? 'stoppedrow' : '' });
+    const stTd = el('td', { style: left }); stTd.append(stMarker(r.status));
+    const lastTd = el('td', {}, fmtD(r.last));
+    tr.append(stTd, el('td', { style: left }, r.name), el('td', { style: left }, catOf(r)), el('td', { style: left }, r.frequency), el('td', {}, gbp(r.amount, 2)), el('td', {}, gbp(r.per_year)),
+      el('td', { style: left }, whoName(r.who)), lastTd);
+    const extra = r.status === 'missed' ? ` · next was due ${fmtD(r.next_due)}` : r.status === 'changed' ? ` · last ${gbp(r.last_amount, 2)}` : '';
+    tr.setAttribute('aria-label', `${r.name}, ${(STATUS[r.status] || STATUS.paid)[0]}${extra}. Show payments`);
+    onActivate(tr, () => openDetail(`${r.name} · ${r.frequency} · ${(STATUS[r.status] || STATUS.paid)[0]}${extra}`, null, null, null,
+      r.payments.map(([d, a, desc, w, note]) => [d, Math.max(0, M.indexOf(d.slice(0, 7))), -1, Math.max(0, TX.who.indexOf(w || 'Unknown')), r.name, desc, a, [], note, '', 0]), 'date'));
+    return tr; };
+  if (state.regGroup) {
+    const g = new Map(); for (const r of R) { const k = r.category; if (!g.has(k)) g.set(k, []); g.get(k).push(r); }
+    const yr = rs => sum(rs.filter(r => r.status !== 'stopped').map(r => r.per_year));
+    const order = [...g].sort((a, b) => yr(b[1]) - yr(a[1]));
+    for (const [k, rs] of order) {
+      const gr = el('tr', { class: 'grp' }); gr.append(el('td', {}, `${k} (${rs.length})`), el('td'), el('td'), el('td'), el('td'), el('td', {}, gbp(yr(rs))), el('td'), el('td'));
+      tb.append(gr); for (const r of rs) tb.append(row(r));
+    }
+  } else for (const r of R) tb.append(row(r));
+  const live = all.filter(r => r.status !== 'stopped');
+  const s = el('tr', { class: 'sum' }); s.append(el('td', {}, 'Total a year'), el('td', {}, state.regStopped ? 'running ones only' : ''), el('td'), el('td'), el('td'), el('td', {}, gbp(sum(live.map(r => r.per_year)))), el('td'), el('td'));
+  tb.append(s); t.append(tb);
+  const cnt = k => D.recurring.filter(r => r.status === k).length;
+  const running = D.recurring.length - cnt('stopped');
+  document.getElementById('reg-note').textContent = `${running} still running · ${cnt('missed')} missed the latest payment · ${cnt('stopped')} stopped` + (D.recurring.some(r => r.claimed) ? ' · some are claimed back from work' : '');
+  const leg = document.getElementById('reg-legend'); leg.replaceChildren();
+  for (const k of ['paid', 'changed', 'missed', 'stopped']) { const li = el('li', { title: STATUS[k][2] }); li.append(stMarker(k)); leg.append(li); }
+}
+
+
+// ---------- drill-down ----------
+const TX = D.tx, TXC = TX.cats, TXW = Object.fromEntries(WHO.map(w => [w[0], w[1]]));
+const drawer = document.getElementById('drawer'), scrim = document.getElementById('scrim');
+const dSearch = document.getElementById('d-search'), dSort = document.getElementById('d-sort');
+let dState = null, lastFocus = null;
+function openDetail(title, test, group, sec, rows, sort) {
+  dState = { title, test, group: group === true ? 'cat' : group || null, sec: sec == null ? null : sec, rows: rows || null }; lastFocus = document.activeElement;
+  setSorts(false); if ((state.dview || 'shop') === 'shop' && sort) dSort.value = sort;
+  dSearch.value = ''; drawer.hidden = false; scrim.hidden = false; hideTip();
+  drawDetail(); document.getElementById('d-close').focus();
+}
+function closeDetail() { drawer.hidden = true; scrim.hidden = true; dState = null; if (lastFocus && lastFocus.focus) lastFocus.focus(); }
+document.getElementById('d-close').addEventListener('click', closeDetail);
+scrim.addEventListener('click', closeDetail);
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!rp.hidden) closeReceipt(); else if (dState) closeDetail(); });
+dSearch.addEventListener('input', () => dState && drawDetail());
+dSort.addEventListener('change', () => dState && drawDetail());
+const dView = document.getElementById('d-view');
+const SORTS = { shop: [['amt', 'Largest first'], ['date', 'Newest first']], item: [['amt', 'Most spent'], ['count', 'Most often'], ['date', 'Bought most recently'], ['name', 'A to Z']] };
+SORTS.type = SORTS.item;
+function setSorts(keep) {
+  const v = state.dview || 'shop', cur = keep ? dSort.value : null; dSort.replaceChildren();
+  for (const [k, l] of SORTS[v]) dSort.append(el('option', { value: k }, l));
+  dSort.value = SORTS[v].some(s => s[0] === cur) ? cur : 'amt';
+  for (const b of dView.children) b.setAttribute('aria-pressed', String(b.dataset.k === v));
+  dSearch.placeholder = v === 'item' ? 'Search items' : v === 'type' ? 'Search types or items' : 'Search payees, items, notes';
+}
+for (const b of dView.children) b.addEventListener('click', () => { state.dview = b.dataset.k; try { localStorage.setItem('clerksledger-dview', state.dview); } catch (e) {} setSorts(false); if (dState) drawDetail(); });
+try { const v = localStorage.getItem('clerksledger-dview'); if (['item', 'shop', 'type'].includes(v)) state.dview = v; } catch (e) {}
+const dfmt = d => { const [y, m, dd] = d.split('-'); return +dd + ' ' + MON[+m - 1] + (dState && dState.multiYear ? " '" + y.slice(2) : ''); };
+function drawDetail() {
+  const q = dSearch.value.trim().toLowerCase();
+  let rows = dState.rows ? dState.rows.slice() : TX.rows.filter(r => dState.test(r) && !(state.noBig && TXC[r[2]] === BIG) && !(state.noProv && isProv(r[1])));
+  const ifl = typeof dState.sec === 'function' ? dState.sec : (i => i[2] === dState.sec);
+  if (dState.sec != null) rows = rows.map(r => { const its = r[7].filter(ifl); const c = r.slice(); c[7] = its; c[6] = Math.round(sum(its.map(i => i[1])) * 100) / 100; return c; }).filter(r => r[7].length);
+  const total = sum(rows.map(r => r[6]));
+  dState.multiYear = new Set(rows.map(r => r[0].slice(0, 4))).size > 1;
+  if ((state.dview || 'shop') === 'item') { drawItems(rows, q, total); return; }
+  if (state.dview === 'type') { drawTypes(rows, q); return; }
+  if (q) rows = rows.filter(r => (r[4] + ' ' + r[5] + ' ' + r[8] + ' ' + r[7].map(i => i[0]).join(' ')).toLowerCase().includes(q));
+  const byAmt = dSort.value === 'amt';
+  rows.sort((a, b) => byAmt ? b[6] - a[6] : (b[0] < a[0] ? -1 : b[0] > a[0] ? 1 : 0));
+  document.getElementById('d-title').textContent = dState.title;
+  const withItems = rows.filter(r => r[7].length).length;
+  const nItems = dState.sec != null ? sum(rows.map(r => r[7].length)) : 0;
+  document.getElementById('d-sum').textContent = (dState.sec != null ? `${gbp(sum(rows.map(r => r[6])), 2)} · ${nItems} item${nItems === 1 ? '' : 's'} in ${rows.length} order${rows.length === 1 ? '' : 's'}` : `${gbp(total, 2)} · ${rows.length} payment${rows.length === 1 ? '' : 's'}`) +
+    (q ? ' match' : '') + (withItems && dState.sec == null ? ` · ${withItems} with itemised receipts` : '');
+  const list = document.getElementById('d-list'); list.replaceChildren();
+  if (!rows.length) { list.append(el('p', { class: 'dempty' }, q ? 'Nothing matches that search.' : 'No spending here.')); return; }
+  const groups = new Map();
+  const gkey = r => dState.group === 'cat' ? TXC[r[2]] : dState.group === 'shop' ? ({ O: 'Large supermarkets: online deliveries', B: 'Large supermarkets: in store', L: 'Local shops' }[r[9]] || 'Other') : '';
+  for (const r of rows) { const k = gkey(r); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(r); }
+  const order = [...groups.entries()].sort((a, b) => sum(b[1].map(r => r[6])) - sum(a[1].map(r => r[6])));
+  for (const [k, rs] of order) {
+    if (k) { const g = el('div', { class: 'dgroup' }); g.append(el('span', {}, k), el('span', {}, gbp(sum(rs.map(r => r[6])), 2))); list.append(g); }
+    for (const r of rs) list.append(txnNode(r, q));
+  }
+}
+function drawItems(rows, q, total) {
+  // one line per item name across every payment shown; payments with no itemised receipt are summed at the end
+  const key = n => n.toLowerCase().replace(/[…]|\.\.\.$/g, '').replace(/\s+/g, ' ').trim();
+  const items = new Map(); let noRec = 0, noRecN = 0;
+  for (const r of rows) {
+    if (!r[7].length) { noRec += r[6]; noRecN++; continue; }
+    for (const [n, a] of r[7]) {
+      const k = key(n); if (!items.has(k)) items.set(k, { name: n.replace(/\.\.\.$/, '…'), n: 0, total: 0, last: '', shops: new Set(), buys: [] });
+      const it = items.get(k); it.n++; it.total += a; it.shops.add(r[4]); if (r[0] > it.last) it.last = r[0]; it.buys.push([r[0], r[4], a, r]);
+    }
+  }
+  let list = [...items.values()];
+  if (q) list = list.filter(it => it.name.toLowerCase().includes(q));
+  const s = dSort.value;
+  list.sort((a, b) => s === 'count' ? b.n - a.n || b.total - a.total : s === 'date' ? (b.last < a.last ? -1 : b.last > a.last ? 1 : 0) : s === 'name' ? a.name.localeCompare(b.name) : b.total - a.total);
+  document.getElementById('d-title').textContent = dState.title;
+  const shown = sum(list.map(it => it.total)), buys = sum(list.map(it => it.n));
+  document.getElementById('d-sum').textContent = `${gbp(shown, 2)} · ${list.length} different item${list.length === 1 ? '' : 's'}, bought ${buys} time${buys === 1 ? '' : 's'}` + (q ? ' (search)' : '') +
+    (noRecN && !q ? ` · plus ${gbp(noRec, 2)} in ${noRecN} payment${noRecN === 1 ? '' : 's'} with no itemised receipt` : '');
+  const box = document.getElementById('d-list'); box.replaceChildren();
+  if (!list.length) { box.append(el('p', { class: 'dempty' }, q ? 'No items match that search.' : 'No itemised receipts here. Switch to By payment to see the payments.')); return; }
+  const multiYear = new Set(rows.map(r => r[0].slice(0, 4))).size > 1;
+  const fmtD = d => { const [y, m, dd] = d.split('-'); return +dd + ' ' + MON[+m - 1] + (multiYear ? " '" + y.slice(2) : ''); };
+  for (const it of list.slice(0, 400)) {
+    const row = el('div', { class: 'irow' });
+    const nm = el('span', { class: 'nm' }, it.name); nm.append(el('span', { class: 'cnt', title: 'Times bought' }, '×' + it.n));
+    const lastR = it.buys.filter(b => hasRcpt(b[3])).sort((x, y) => (y[0] < x[0] ? -1 : 1))[0];
+    if (lastR) nm.append(rcptBtn(`Show the ${it.n > 1 ? 'latest ' : ''}receipt with ${it.name}`, lastR[3][12], `${it.name} · ${lastR[1]} · ${fmtLong(lastR[0])}`));
+    row.append(nm, el('span', { class: 'tot' }, gbp(it.total, 2)));
+    const shops = [...it.shops];
+    row.append(el('span', { class: 'meta' }, [it.n > 1 ? `about ${gbp(it.total / it.n, 2)} a time` : '', 'last ' + fmtD(it.last), shops.length > 2 ? `from ${shops.length} places` : shops.join(', ')].filter(Boolean).join(' · ')));
+    if (it.n > 1) {
+      const d = el('details'); d.append(el('summary', {}, `Each time (${it.n})`));
+      const ul = el('ul');
+      for (const [dt, shop, a, rr] of it.buys.sort((x, y) => (y[0] < x[0] ? -1 : 1))) { const li = el('li'); const s1 = el('span', {}, `${fmtD(dt)} · ${shop}`);
+        if (hasRcpt(rr)) s1.append(rcptBtn(`Show the receipt from ${shop}, ${fmtD(dt)}`, rr[12], `${it.name} · ${shop} · ${fmtLong(dt)}`));
+        li.append(s1, el('span', {}, gbp(a, 2))); ul.append(li); }
+      d.append(ul); row.append(d);
+    }
+    box.append(row);
+  }
+  if (list.length > 400) box.append(el('p', { class: 'note' }, `Showing the first 400 of ${list.length} items. Search to narrow it down.`));
+}
+function drawTypes(rows, q) {
+  // one line per item type, with the items inside it
+  const key = n => n.toLowerCase().replace(/\.\.\.$/, '').replace(/\s+/g, ' ').trim();
+  const types = new Map(); let noRec = 0, noRecN = 0;
+  for (const r of rows) {
+    if (!r[7].length) { noRec += r[6]; noRecN++; continue; }
+    for (const [n, a, , ti] of r[7]) {
+      const ty = TX.types[ti] || 'Other';
+      if (q && !(ty.toLowerCase().includes(q) || n.toLowerCase().includes(q))) continue;
+      if (!types.has(ty)) types.set(ty, { name: ty, n: 0, total: 0, last: '', items: new Map() });
+      const T = types.get(ty); T.n++; T.total += a; if (r[0] > T.last) T.last = r[0];
+      const k = key(n); if (!T.items.has(k)) T.items.set(k, { name: n.replace(/\.\.\.$/, '…'), n: 0, total: 0, rr: null });
+      const it = T.items.get(k); it.n++; it.total += a; if (hasRcpt(r) && (!it.rr || r[0] > it.rr[0])) it.rr = r;
+    }
+  }
+  let list = [...types.values()];
+  const s = dSort.value;
+  list.sort((a, b) => s === 'count' ? b.n - a.n || b.total - a.total : s === 'date' ? (b.last < a.last ? -1 : b.last > a.last ? 1 : 0) : s === 'name' ? a.name.localeCompare(b.name) : b.total - a.total);
+  document.getElementById('d-title').textContent = dState.title;
+  const shown = sum(list.map(x => x.total)), buys = sum(list.map(x => x.n));
+  document.getElementById('d-sum').textContent = `${gbp(shown, 2)} · ${list.length} item type${list.length === 1 ? '' : 's'}, ${buys} purchase${buys === 1 ? '' : 's'}` + (q ? ' (search)' : '') +
+    (noRecN && !q ? ` · plus ${gbp(noRec, 2)} in ${noRecN} payment${noRecN === 1 ? '' : 's'} with no itemised receipt` : '');
+  const box = document.getElementById('d-list'); box.replaceChildren();
+  if (!list.length) { box.append(el('p', { class: 'dempty' }, q ? 'Nothing matches that search.' : 'No itemised receipts here. Switch to By payment to see the payments.')); return; }
+  const multiYear = new Set(rows.map(r => r[0].slice(0, 4))).size > 1;
+  const fmtD = d => { const [y, m, dd] = d.split('-'); return +dd + ' ' + MON[+m - 1] + (multiYear ? " '" + y.slice(2) : ''); };
+  for (const T of list) {
+    const row = el('div', { class: 'irow' });
+    const nm = el('span', { class: 'nm' }, T.name); nm.append(el('span', { class: 'cnt', title: 'Times bought' }, '×' + T.n));
+    row.append(nm, el('span', { class: 'tot' }, gbp(T.total, 2)));
+    row.append(el('span', { class: 'meta' }, [`${T.items.size} different item${T.items.size === 1 ? '' : 's'}`, T.n > 1 ? `about ${gbp(T.total / T.n, 2)} a time` : '', 'last ' + fmtD(T.last)].filter(Boolean).join(' · ')));
+    const d = el('details'); if (q) d.open = true;
+    d.append(el('summary', {}, `What's in it (${T.items.size})`));
+    const ul = el('ul');
+    for (const it of [...T.items.values()].sort((a, b) => b.total - a.total)) {
+      const li = el('li'); const s1 = el('span', {}, `${it.name}${it.n > 1 ? ' ×' + it.n : ''}`);
+      if (it.rr) s1.append(rcptBtn(`Show the ${it.n > 1 ? 'latest ' : ''}receipt with ${it.name}`, it.rr[12], `${it.name} · ${it.rr[4]} · ${fmtLong(it.rr[0])}`));
+      li.append(s1, el('span', {}, gbp(it.total, 2))); ul.append(li);
+    }
+    d.append(ul); row.append(d); box.append(row);
+  }
+}
+const onActivate = (node, fn) => { node.classList.add('clickable'); node.setAttribute('role', 'button'); node.setAttribute('tabindex', '0');
+  node.addEventListener('click', fn); node.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } }); };
+const fmtLong = d => { const [y, m, dd] = d.split('-'); return +dd + ' ' + MON[+m - 1] + ' ' + y; };
+// ---------- receipt viewer: the receipt PDF from Google Drive, in a panel over the side panel ----------
+// Each payment row carries the Drive file ids of its matched receipts (r[12]). The PDF is fetched as the viewer
+// through their Google Drive connector (read only, download_file_content) and drawn with pdf.js.
+const RCPT_ICON = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.75h5.5L12.5 4.75v9.5H4z"/><path d="M9.5 1.75v3h3"/><path d="M6.25 8h4M6.25 10.5h4"/></svg>';
+const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
+const PDFJS_NPM = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/';
+const DRIVE = 'Google Drive';
+const rp = document.getElementById('rpanel'), rscrim = document.getElementById('rscrim'), rbody = document.getElementById('r-body');
+const RP = { fids: [], i: 0, title: '', cache: new Map(), mcpP: null, pdfP: null, token: 0, last: null };
+const hasRcpt = r => Array.isArray(r[12]) && r[12].length > 0;
+function rcptBtn(label, fids, title) {
+  const b = el('button', { type: 'button', class: 'listlink rbtn', 'aria-label': label, title: label }); b.innerHTML = RCPT_ICON;
+  b.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); openReceipt(title, fids); }); return b;
+}
+function openReceipt(title, fids) {
+  RP.fids = [...new Set(fids)]; RP.i = 0; RP.title = title; RP.last = document.activeElement;
+  document.getElementById('r-title').textContent = title;
+  rp.hidden = false; rscrim.hidden = false; rp.classList.toggle('blur', !!state.hide);
+  const tabs = document.getElementById('r-tabs'); tabs.replaceChildren(); tabs.hidden = RP.fids.length < 2;
+  RP.fids.forEach((_, k) => { const b = el('button', { type: 'button', 'data-k': String(k) }, `Receipt ${k + 1}`); b.addEventListener('click', () => showReceipt(k)); tabs.append(b); });
+  document.getElementById('r-close').focus();
+  showReceipt(0);
+}
+function closeReceipt() { RP.token++; rp.hidden = true; rscrim.hidden = true; rbody.replaceChildren(); if (RP.last && RP.last.focus) RP.last.focus(); }
+document.getElementById('r-close').addEventListener('click', closeReceipt);
+rscrim.addEventListener('click', closeReceipt);
+document.getElementById('hideval').addEventListener('click', () => setTimeout(() => rp.classList.toggle('blur', !!state.hide)));
+function rMsg(text, extra) { const p = el('div', { class: 'rmsg' }); p.append(el('p', {}, text)); if (extra) p.append(extra); rbody.replaceChildren(p); }
+function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load ' + src)); document.head.append(s); }); }
+function loadPdfjs() {
+  // the worker script is loaded into the page as well, so pdf.js runs it on the main thread (no cross-origin worker needed)
+  if (!RP.pdfP) RP.pdfP = loadScript(PDFJS + 'pdf.min.js').then(() => loadScript(PDFJS + 'pdf.worker.min.js')).then(() => {
+    const lib = window.pdfjsLib; lib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; return lib;
+  }).catch(e => { RP.pdfP = null; throw e; });
+  return RP.pdfP;
+}
+const b64bytes = s => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+function payloadB64(res) {
+  let p = res && (res.payload !== undefined ? res.payload : res);
+  if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { return /^[A-Za-z0-9+/=\s]+$/.test(p) ? p : null; } }
+  if (p && typeof p.content === 'string') return p.content;
+  if (p && p.file && typeof p.file.content === 'string') return p.file.content;
+  return null;
+}
+const MCP_FIX = {
+  needs_reauth: 'Google Drive needs reconnecting. Reconnect it in claude.ai Settings → Connectors, then try again.',
+  server_not_connected: 'Google Drive isn\'t connected to your Claude account. Add it in claude.ai Settings → Connectors to see receipts here.',
+  selection_required: 'You have more than one Google Drive connector. Choose one when Claude asks, then try again.',
+  not_in_manifest: 'Google Drive access is turned off for this page. You can allow it from the page\'s Permissions menu.',
+  consent_required: 'Google Drive access wasn\'t allowed for this page.',
+  blocked_by_policy: 'Your organisation\'s settings block this page from reading Google Drive.',
+  approval_required: 'Your organisation needs each Google Drive read approved, which pages can\'t do yet.',
+};
+async function fetchPdf(fid, retried) {
+  if (RP.cache.has(fid)) return RP.cache.get(fid);
+  if (!RP.mcpP) RP.mcpP = (window.claude && window.claude.use ? window.claude.use('mcp') : Promise.resolve(null)).catch(() => null);
+  const mcp = await RP.mcpP;
+  if (!mcp) { const e = new Error('no mcp'); e.code = 'no_mcp'; throw e; }
+  try {
+    const res = await mcp.callTool(DRIVE, 'download_file_content', { fileId: fid }, { cache: { staleTime: 300000, gcTime: 3600000 } });
+    const b64 = payloadB64(res);
+    if (!b64) { const e = new Error('Google Drive sent something that isn\'t a PDF.'); e.code = 'bad_payload'; throw e; }
+    const bytes = b64bytes(b64); RP.cache.set(fid, bytes); return bytes;
+  } catch (e) {
+    if (e && e.retryable && !retried) { await new Promise(r => setTimeout(r, Math.min(e.retryAfterMs || 1500, 8000) + Math.random() * 500)); return fetchPdf(fid, true); }
+    throw e;
+  }
+}
+async function showReceipt(k) {
+  RP.i = k; const fid = RP.fids[k], tok = ++RP.token;
+  for (const b of document.getElementById('r-tabs').children) b.setAttribute('aria-pressed', String(b.dataset.k === String(k)));
+  const link = document.getElementById('r-drive'); link.href = `https://drive.google.com/file/d/${encodeURIComponent(fid)}/view`;
+  rMsg('Fetching the receipt from your Google Drive…');
+  let bytes;
+  try { bytes = await fetchPdf(fid); }
+  catch (e) {
+    if (tok !== RP.token) return;
+    const code = e && e.code;
+    const again = el('button', { type: 'button', class: 'btn' }, 'Try again'); again.addEventListener('click', () => showReceipt(k));
+    if (code === 'no_mcp' || code === 'not_granted' || code === 'capability_disabled' || code === 'capability_removed') rMsg('Showing receipts inside the dashboard needs this page to have read access to your Google Drive, which hasn\'t been switched on. Use Open in Google Drive above to see this one.');
+    else if (MCP_FIX[code]) rMsg(MCP_FIX[code] + ' Or use Open in Google Drive above.', code === 'needs_reauth' || code === 'selection_required' ? again : null);
+    else if (code === 'tool_error') rMsg('Google Drive couldn\'t open this file: ' + (e.message || 'unknown error') + '. Try Open in Google Drive above.');
+    else if (code === 'server_unavailable' || code === 'upstream_error' || code === 'rate_limited') rMsg('Couldn\'t reach Google Drive just now.', again);
+    else rMsg('The receipt couldn\'t be loaded' + (e && e.message ? ` (${e.message})` : '') + '. Try Open in Google Drive above.', again);
+    return;
+  }
+  if (tok !== RP.token) return;
+  let lib;
+  try { lib = await loadPdfjs(); }
+  catch (e) { if (tok === RP.token) rMsg('The PDF viewer couldn\'t load. Use Open in Google Drive above.'); return; }
+  try {
+    const doc = await lib.getDocument({ data: bytes.slice(), isEvalSupported: false, cMapUrl: PDFJS_NPM + 'cmaps/', cMapPacked: true, standardFontDataUrl: PDFJS_NPM + 'standard_fonts/' }).promise;
+    if (tok !== RP.token) return;
+    rbody.replaceChildren();
+    const n = Math.min(doc.numPages, 12), w = Math.max(280, rbody.clientWidth - 24), dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    for (let p = 1; p <= n; p++) {
+      const page = await doc.getPage(p); if (tok !== RP.token) return;
+      const vp = page.getViewport({ scale: w / page.getViewport({ scale: 1 }).width * dpr });
+      const c = el('canvas', { class: 'rpage', role: 'img', 'aria-label': `Receipt page ${p} of ${doc.numPages}` }); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+      rbody.append(c);
+      await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+    }
+    if (doc.numPages > n) rbody.append(el('p', { class: 'note' }, `Showing the first ${n} of ${doc.numPages} pages. Open in Google Drive for the rest.`));
+  } catch (e) { if (tok === RP.token) rMsg('This PDF couldn\'t be drawn here. Use Open in Google Drive above.'); }
+}
+
+// ---------- your inflation (like-for-like prices from supermarket delivery receipts) ----------
+function inflationPanel() {
+  if (!D.inflation || !(D.inflation.quarters || []).length) { document.getElementById('h-infl').closest('section').hidden = true; return; }
+  const I = D.inflation; if (!I) return;
+  const m = state.infl || 'shelf';
+  const S = I[m], F = I['food_' + m], Q = I.quarters, last = Q[Q.length - 1];
+  const qLabel = k => { const [y, n] = k.split('-Q'); return ['Jan–Mar', 'Apr–Jun', 'Jul–Sep', 'Oct–Dec'][+n - 1] + ' ' + y; };
+  const qShort = k => { const [y, n] = k.split('-Q'); return 'Q' + n + " '" + y.slice(2); };
+  const pct = v => v == null ? '–' : (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1) + '%';
+  for (const b of document.getElementById('infl-mode').children) b.setAttribute('aria-pressed', String(b.dataset.k === m));
+  const offl = I.cpi_food[last];
+  const kb = document.getElementById('infl-kpis'); kb.replaceChildren();
+  const tiles = [
+    ['Your food inflation', pct(F.annual[last]), `${qLabel(last)} vs a year earlier · food and soft drinks`],
+    ['Official food inflation', pct(offl), `average for ${qLabel(last)} so far`],
+    ['Your whole supermarket basket', pct(S.annual[last]), 'also includes household goods and alcohol'],
+    ['Your food prices since the start', pct(F.index[last] - 100), `${qLabel(Q[0])} to ${qLabel(last)}`],
+  ];
+  for (const [label, value, d] of tiles) { const k = el('div', { class: 'kpi' }); k.append(el('div', { class: 'label' }, label), el('div', { class: 'value' }, value), el('div', { class: 'delta' }, d)); kb.append(k); }
+  const diff = F.annual[last] - offl;
+  document.getElementById('infl-finding').textContent = Math.abs(diff) < 0.5
+    ? `Your food prices are rising at about the national rate (${pct(F.annual[last])} vs ${pct(offl)}).`
+    : `Your food prices are rising ${diff > 0 ? 'faster' : 'more slowly'} than the national average: ${pct(F.annual[last])} a year for the products you buy, against ${pct(offl)} nationally.` +
+      (m === 'paid' ? ' This uses what you actually paid, so offers and multibuys count.' : ' This uses shelf prices, before offers.');
+  // chart: annual rate each quarter
+  const box = document.getElementById('infl-chart'); box.replaceChildren();
+  const qs = Q.filter(k => F.annual[k] != null);
+  const series = [['You: food and soft drinks', qs.map(k => F.annual[k]), css('--s2'), false], ['Official food rate', qs.map(k => I.cpi_food[k]), css('--ink-2'), true],
+                  ['You: whole basket', qs.map(k => S.annual[k]), css('--s1'), false]];
+  const W = Math.max(300, box.clientWidth || 960), H = W < 560 ? 210 : 240, ml = 44, mr = 12, mt = 14, mb = 28, pw = W - ml - mr, ph = H - mt - mb;
+  const vals = series.flatMap(s => s[1]).filter(v => v != null);
+  const IAX = niceAxis(Math.max(1, ...vals), Math.min(0, ...vals), 5), hi = IAX.hi, lo = IAX.lo;
+  const xs = i => ml + (qs.length === 1 ? pw / 2 : pw * i / (qs.length - 1)), ys = v => mt + ph - ph * (v - lo) / (hi - lo);
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Annual inflation each quarter: yours compared with the official rate' });
+  for (const v of IAX.ticks) {
+    svg.append(svgEl('line', { x1: ml, x2: W - mr, y1: ys(v), y2: ys(v), class: v === 0 ? 'baseline' : 'gridline' }));
+    const tx = svgEl('text', { x: ml - 6, y: ys(v) + 4, 'text-anchor': 'end', class: 'lbl' }); tx.textContent = v + '%'; svg.append(tx);
+  }
+  const lstep = Math.ceil(qs.length / Math.max(1, Math.floor(pw / 56)));
+  qs.forEach((k, i) => { if (i % lstep && i !== qs.length - 1) return; const tx = svgEl('text', { x: xs(i), y: H - 8, 'text-anchor': i === 0 ? 'start' : i === qs.length - 1 ? 'end' : 'middle', class: 'lbl' }); tx.textContent = qShort(k); svg.append(tx); });
+  for (const [, v, c, dash] of series) {
+    const pts = v.map((y, i) => y == null ? null : [xs(i), ys(y)]).filter(Boolean);
+    svg.append(svgEl('path', { d: 'M' + pts.map(p => p.join(',')).join('L'), fill: 'none', stroke: c, 'stroke-width': 2, 'stroke-dasharray': dash ? '5 4' : '', 'stroke-linejoin': 'round' }));
+    for (const p of pts) svg.append(svgEl('circle', { cx: p[0], cy: p[1], r: 3, fill: c }));
+  }
+  const hit = svgEl('rect', { x: ml, y: mt, width: pw, height: ph, class: 'hit', 'aria-label': 'Quarterly values' });
+  const cross = svgEl('line', { y1: mt, y2: mt + ph, stroke: css('--axis'), opacity: 0 }); svg.append(cross);
+  hover(hit, ev => { const r = svg.getBoundingClientRect(); const px = ev.type === 'focus' ? xs(qs.length - 1) : (ev.clientX - r.left) / r.width * W;
+    const i = Math.max(0, Math.min(qs.length - 1, Math.round((px - ml) / (pw / Math.max(qs.length - 1, 1)))));
+    cross.setAttribute('x1', xs(i)); cross.setAttribute('x2', xs(i)); cross.setAttribute('opacity', 1);
+    showTip(ev, qLabel(qs[i]) + ' vs a year earlier', series.map(([n, v, c, d]) => [n, pct(v[i]), c, true])); });
+  hit.addEventListener('pointerleave', () => cross.setAttribute('opacity', 0));
+  svg.append(hit); box.append(svg);
+  const leg = document.getElementById('infl-legend'); leg.replaceChildren();
+  for (const [n, , c] of series) { const l = el('li'); const k = el('i', { class: 'key line' }); k.style.background = c; l.append(k, document.createTextNode(n)); leg.append(l); }
+  // by item type: change over the last year
+  const tb = document.getElementById('infl-types'); tb.replaceChildren();
+  const rows = Object.entries(S.types).filter(([, v]) => v.yoy != null).slice(0, 18);
+  const mx = Math.max(5, ...rows.map(([, v]) => Math.abs(v.yoy)));
+  for (const [t, v] of rows) {
+    const r = el('div', { class: 'cat static infl-row' });
+    const track = el('span', { class: 'div-track' }); const bar = el('span', { class: 'div-bar' });
+    const w = Math.abs(v.yoy) / mx * 50; bar.style.width = w + '%'; bar.style.left = (v.yoy >= 0 ? 50 : 50 - w) + '%'; bar.style.background = v.yoy >= 0 ? css('--s2') : css('--s1');
+    track.append(el('span', { class: 'div-mid' }), bar);
+    const br = el('span', { class: 'barrow' }); br.append(track, el('span', { class: 'amt' }, pct(v.yoy)), el('span', { class: 'chg', title: 'Change since the first quarter' }, 'since start ' + pct(v.since_start)));
+    r.append(el('span', { class: 'name' }, t), br); tb.append(r);
+  }
+  // products bought often: biggest rises and falls
+  const P = I.products.filter(p => p.times >= 4 && (m === 'shelf' ? p.s0 && p.s1 : true)).map(p => ({ ...p, a: m === 'shelf' ? p.s0 : p.p0, b: m === 'shelf' ? p.s1 : p.p1 }))
+    .map(p => ({ ...p, ch: (p.b / p.a - 1) * 100 })).filter(p => Math.abs(p.ch) >= 0.5);
+  const fill = (id, list) => { const b = document.getElementById(id); b.replaceChildren();
+    for (const p of list) { const r = el('div', { class: 'corr' }); r.append(el('span', { class: 'what' }, p.name), el('span', { class: 'amt' }, pct(p.ch)));
+      r.append(el('span', { class: 'meta' }, `${p.shop} · ${gbp(p.a, 2)} in ${qShort(p.first)} → ${gbp(p.b, 2)} in ${qShort(p.last)} · bought ${p.times} times`)); b.append(r); } };
+  fill('infl-up', P.slice().sort((a, b) => b.ch - a.ch).slice(0, 8));
+  fill('infl-down', P.slice().sort((a, b) => a.ch - b.ch).slice(0, 8));
+}
+for (const b of document.getElementById('infl-mode').children) b.addEventListener('click', () => { state.infl = b.dataset.k; inflationPanel(); });
+
+// ---------- corrections (shared database; applied by Claude on request or on the monthly run) ----------
+const C = { db: null, user: null, mcp: null, uid: null, canWrite: false, owner: false, docs: [], control: null, editing: null, names: {} };
+const EDIT_CATS = () => TXC.filter(c => !CREDIT.includes(c));
+const pendings = () => C.docs.filter(d => d.status === 'pending');
+const pendPay = r => pendings().filter(d => d.kind === 'category' && ((d.fp === r[11] && (d.from === TXC[r[2]] || !d.from)) || (d.scope === 'merchant' && d.label === r[4]))).pop();
+const pendItem = (name, kind) => pendings().filter(d => d.kind === kind && d.item === name).pop();
+const dfmtLong = d => { const [y, m, dd] = d.split('-'); return +dd + ' ' + MON[+m - 1] + ' ' + y; };
+function txnNode(r, q) {
+  const t = el('div', { class: 'txn' });
+  const lab = el('span', { class: 'lab' }, r[4]); lab.append(el('span', { class: 'who' }, TXW[TX.who[r[3]]] || TX.who[r[3]]));
+  const pp = r[11] ? pendPay(r) : null;
+  if (pp) lab.append(el('span', { class: 'pend', title: 'Correction waiting to be applied' }, `→ ${pp.to}${pp.scope === 'merchant' ? ' (all payments to this payee)' : ''} · pending`));
+  const key = r[11] + '|' + r[2];
+  if (r[11] && C.canWrite) {
+    const b = el('button', { type: 'button', class: 'editbtn', 'aria-expanded': String(C.editing === key) }, C.editing === key ? 'Close' : 'Edit');
+    b.addEventListener('click', () => { C.editing = C.editing === key ? null : key; drawDetail(); });
+    lab.append(b);
+  }
+  if (hasRcpt(r)) lab.append(rcptBtn(`Show the receipt for ${r[4]}, ${dfmt(r[0])}`, r[12], `${r[4]} · ${fmtLong(r[0])} · ${gbp(r[6], 2)}`));
+  t.append(el('span', { class: 'dt' }, dfmt(r[0])), lab, el('span', { class: 'amt' + (r[6] < 0 ? ' neg' : '') }, gbp(r[6], 2)));
+  const sub = [r[5], r[8]].filter(Boolean).join(' · ');
+  if (sub) t.append(el('span', { class: 'sub' }, sub));
+  const pill = name => {
+    const ps = pendItem(name, 'section'), pc = pendItem(name, 'item_category'), pt = pendItem(name, 'item_type'); const s = el('span');
+    if (pt) s.append(el('span', { class: 'pend' }, `→ ${pt.to} · pending`));
+    if (ps) s.append(el('span', { class: 'pend' }, `→ ${ps.to} · pending`));
+    if (pc) s.append(el('span', { class: 'pend' }, `→ ${pc.to} · pending`));
+    return s;
+  };
+  if (C.editing === key) { t.append(editor(r)); return t; }
+  if (r[7].length === 1) {
+    const s = el('span', { class: 'sub' }, 'Item: ' + r[7][0][0]); s.append(pill(r[7][0][0])); t.append(s);
+  } else if (r[7].length) {
+    const d = el('details'); if ((q && r[7].some(i => i[0].toLowerCase().includes(q))) || (dState.sec != null && r[7].length <= 6)) d.open = true;
+    const its = r[7].slice().sort((a, b) => b[1] - a[1]);
+    const sm = el('summary', {}, `${r[7].length} items `); sm.append(el('span', { class: 'names' }, '· ' + its.slice(0, 3).map(i => i[0].replace(/\.\.\.$/, '…')).join(', ') + (its.length > 3 ? ', …' : '')));
+    d.append(sm);
+    const ul = el('ul');
+    for (const [n, a] of its) { const li = el('li'); const nm = el('span', {}, n); nm.append(pill(n)); li.append(nm, el('span', {}, gbp(a, 2))); ul.append(li); }
+    d.append(ul); t.append(d);
+  }
+  return t;
+}
+function sel(options, value, label) {
+  const s = el('select', { 'aria-label': label });
+  for (const o of options) { const op = el('option', { value: o }, o); if (o === value) op.selected = true; s.append(op); }
+  return s;
+}
+function editor(r) {
+  const box = el('div', { class: 'editor' });
+  const cur = TXC[r[2]];
+  const catSel = sel(EDIT_CATS(), cur, 'Category');
+  const l1 = el('label', {}, 'Category of this payment'); l1.append(catSel); box.append(l1);
+  const scope = el('div', { class: 'row2' });
+  const mk = (v, txt, chk) => { const lb = el('label', { class: 'toggle' }); const i = el('input', { type: 'radio', name: 'scope-' + r[11], value: v }); i.checked = chk; lb.append(i, document.createTextNode(txt)); return lb; };
+  scope.append(mk('payment', 'Just this payment', true), mk('merchant', `Every payment to ${r[4]}`, false));
+  box.append(scope);
+  const itemSels = [];
+  if (r[7].length) {
+    const wrap = el('div', { class: 'items' });
+    wrap.append(el('div', { class: 'note' }, r[10] ? 'Items: change a section or type. It applies to that item wherever it appears.' : 'Items: change a section, type or category. It applies to that item wherever it appears, and the payment is split by item category.'));
+    for (const [n, a, si, ti] of r[7].slice().sort((x, y) => y[1] - x[1])) {
+      const it = el('div', { class: 'it' }); it.append(el('span', { class: 'nm' }, n), el('span', { class: 'note' }, gbp(a, 2)));
+      const sels = el('div', { class: 'sels' });
+      const ss = sel(TX.sections, TX.sections[si], 'Section of ' + n); sels.append(ss);
+      const ts = sel(TX.types, TX.types[ti] || 'Other', 'Type of ' + n); sels.append(ts);
+      let cs = null; if (!r[10]) { cs = sel(EDIT_CATS(), cur, 'Category of ' + n); sels.append(cs); }
+      it.append(sels); wrap.append(it); itemSels.push([n, a, TX.sections[si], ss, cs, TX.types[ti] || 'Other', ts]);
+    }
+    box.append(wrap);
+  }
+  const note = el('input', { type: 'text', placeholder: 'Note (optional), e.g. "birthday present"', 'aria-label': 'Note' }); box.append(note);
+  const acts = el('div', { class: 'acts' }); const save = el('button', { type: 'button', class: 'btn' }, 'Save corrections'); const msg = el('span', { class: 'note' });
+  acts.append(save, msg); box.append(acts);
+  save.addEventListener('click', async () => {
+    const base = { label: r[4], date: r[0], fp: r[11], note: note.value.trim().slice(0, 200), by: C.uid || '', at: new Date().toISOString(), status: 'pending' };
+    const out = [];
+    if (catSel.value !== cur) out.push({ ...base, kind: 'category', scope: box.querySelector('input[name="scope-' + r[11] + '"]:checked').value, from: cur, to: catSel.value, amount: r[6] });
+    for (const [n, a, s0, ss, cs, t0, ts] of itemSels) {
+      if (ss.value !== s0) out.push({ ...base, kind: 'section', item: n, from: s0, to: ss.value, amount: a });
+      if (ts.value !== t0) out.push({ ...base, kind: 'item_type', item: n, from: t0, to: ts.value, amount: a });
+      if (cs && cs.value !== cur) out.push({ ...base, kind: 'item_category', item: n, from: cur, to: cs.value, amount: a });
+    }
+    if (!out.length) { msg.textContent = 'Nothing changed.'; return; }
+    save.disabled = true; msg.textContent = 'Saving…';
+    try { for (const d of out) await C.db.collection('corrections').add(d); C.editing = null; drawDetail(); }
+    catch (e) {
+      save.disabled = false;
+      msg.textContent = e && e.code === 'quota_exceeded' ? 'The corrections store is full. Apply or remove some first.'
+        : e && e.code === 'invalid_argument' ? 'You can view this page but not save corrections.' : 'Could not save just now. Try again.';
+    }
+  });
+  return box;
+}
+function corrWhat(d) {
+  if (d.kind === 'category') return `${d.label}${d.scope === 'merchant' ? ' (every payment to this payee)' : ''}: ${d.from || '?'} → ${d.to}`;
+  return `${d.item}: ${d.kind === 'section' ? 'section' : d.kind === 'item_type' ? 'type' : 'category'} ${d.from || '?'} → ${d.to}`;
+}
+function renderCorr() {
+  const panel = document.getElementById('corr-panel'); panel.hidden = !C.db;
+  const chip = document.getElementById('corr-chip');
+  if (!C.db) { chip.hidden = true; return; }
+  const pend = pendings().sort((a, b) => (a.at < b.at ? 1 : -1));
+  const done = C.docs.filter(d => d.status === 'applied').sort((a, b) => ((a.applied_at || '') < (b.applied_at || '') ? 1 : -1));
+  chip.hidden = !pend.length; chip.textContent = `${pend.length} correction${pend.length === 1 ? '' : 's'} waiting`;
+  document.getElementById('corr-note').textContent = `${pend.length} waiting · ${done.length} applied`;
+  const who = id => C.names[id] || (id && id === C.uid ? 'you' : '');
+  const row = (d, removable) => {
+    const c = el('div', { class: 'corr' }); c.append(el('span', { class: 'what' }, corrWhat(d)));
+    if (removable && C.canWrite) {
+      const b = el('button', { type: 'button', class: 'linkbtn' }, 'Remove');
+      b.addEventListener('click', async () => { b.disabled = true; try { await C.db.doc('corrections/' + d.id).delete(); } catch (e) { b.disabled = false; } });
+      c.append(b);
+    } else c.append(el('span'));
+    c.append(el('span', { class: 'meta' }, [d.date && dfmtLong(d.date), d.amount != null ? gbp(d.amount, 2) : '', d.note ? '“' + d.note + '”' : '', who(d.by) && 'by ' + who(d.by),
+      d.status === 'applied' && d.applied_at ? 'applied ' + dfmtLong(d.applied_at.slice(0, 10)) : (d.at ? 'saved ' + dfmtLong(d.at.slice(0, 10)) : '')].filter(Boolean).join(' · ')));
+    return c;
+  };
+  const pl = document.getElementById('corr-pending'); pl.replaceChildren(); for (const d of pend) pl.append(row(d, true));
+  if (!pend.length) pl.append(el('p', { class: 'note' }, 'No corrections waiting.'));
+  const dw = document.getElementById('corr-done-wrap'); dw.hidden = !done.length;
+  document.getElementById('corr-done-sum').textContent = `Applied corrections (${done.length})`;
+  const dl = document.getElementById('corr-done'); dl.replaceChildren(); for (const d of done.slice(0, 60)) dl.append(row(d, false));
+  const btn = document.getElementById('corr-apply'), st = document.getElementById('corr-status');
+  const ctl = C.control || {}; const age = ctl.at ? (Date.now() - Date.parse(ctl.at)) / 60000 : 1e9;
+  const busy = (ctl.status === 'requested' || ctl.status === 'running') && age < 45;
+  btn.hidden = true;   // starting the apply task from the page is not enabled (needs the owner's explicit permission)
+  btn.disabled = busy || !pend.length;
+  st.textContent = busy ? (ctl.status === 'running' ? 'Applying now. This page reloads with the changes when it finishes.' : 'Started. It usually takes 10–20 minutes, then this page reloads with the changes.')
+    : ctl.status === 'done' && ctl.finished_at ? `Last applied ${dfmtLong(ctl.finished_at.slice(0, 10))}${ctl.summary ? ': ' + ctl.summary : ''}.`
+    : ctl.status === 'failed' ? `The last run hit a problem: ${ctl.summary || 'see the session'}.`
+    : ctl.status === 'error' ? (ctl.summary || 'Could not start the update.') : '';
+  if (btn.hidden && pend.length && !st.textContent) st.textContent = 'These will be applied in the next monthly update. To apply them sooner, ask Claude.';
+}
+
+document.getElementById('corr-chip').addEventListener('click', () => document.getElementById('corr-panel').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+(async () => {
+  const use = n => (window.claude && window.claude.use ? window.claude.use(n) : Promise.resolve(null));
+  const [db, user] = await Promise.all([use('db'), use('user')]);
+  if (!db) return;
+  C.db = db; C.user = user;
+  if (user) {
+    C.uid = await Promise.resolve(user.id()).catch(() => null);
+    C.owner = !!(await Promise.resolve(user.isOwner()).catch(() => false));
+    const cw = await Promise.resolve(user.can('data.write')).catch(() => null); C.canWrite = cw !== false;
+  } else C.canWrite = true;
+  renderCorr(); if (dState) drawDetail();
+  db.collection('corrections').onSnapshot(async snap => {
+    C.docs = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    const ids = [...new Set(C.docs.map(d => d.by).filter(Boolean))].filter(id => !(id in C.names));
+    if (ids.length && user && user.profiles) { try { const ps = await user.profiles(ids); for (const id of ids) C.names[id] = (ps[id] && ps[id].name) || ''; } catch (e) {} }
+    renderCorr(); if (dState) drawDetail();
+  }, () => {});
+  db.doc('control/apply').onSnapshot(s => { C.control = s.exists ? s.data() : null; renderCorr(); }, () => {});
+})();
+
+render();
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', render);
+new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+
+</body></html>
