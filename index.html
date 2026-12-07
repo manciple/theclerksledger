@@ -26,12 +26,61 @@
       <p class="cta"><a class="btn primary" href="install.html">Set it up</a><a class="btn" href="how-it-works.html">See how it works</a></p>
       <p class="fine">Free to set up, with no code to write. You need a Google account and a Claude plan that can connect to Google Drive.</p>
     </div>
-    <figure class="hero-shot"><img src="assets/img/02-months.png" alt="The Clerk's Ledger dashboard showing spending for each month" width="465" height="369"></figure>
+    <figure class="hero-chart" id="hero-chart" data-mode="all" data-avg-all="3,729" data-avg-core="3,375" style="--a-all:57.4%;--a-core:51.9%">
+      <div class="hc-head"><b>Spending each month</b><span>Example figures</span></div>
+      <div class="hc-toggle" role="group" aria-label="Show spending"><button type="button" data-mode="all" aria-pressed="true">Everything</button><button type="button" data-mode="core" aria-pressed="false">Without big one-offs</button></div>
+      <div class="hc-plot" role="img" aria-label="Bar chart of twelve months of spending. Two months are much taller because of one-off purchases; leaving those out shows a steady everyday trend."><span class="hc-grid" style="--y:30.8%"><i>2k</i></span><span class="hc-grid" style="--y:61.5%"><i>4k</i></span><span class="hc-grid" style="--y:92.3%"><i>6k</i></span><span class="hc-avg"></span><div class="hc-bar" style="--c:48.5%;--o:0.0%;--i:0"><span class="hc-one"></span><span class="hc-core"></span></div><div class="hc-bar" style="--c:53.5%;--o:0.0%;--i:1"><span class="hc-one"></span><span class="hc-core"></span></div><div class="hc-bar" style="--c:57.8%;--o:0.0%;--i:2"><span class="hc-one"></span><span class="hc-core"></span></div><div class="hc-bar" style="--c:46.5%;--o:21.5%;--i:3"><span class="hc-one"></span><span class="hc-core"></span></div><div class="hc-bar" style="--c:49.4%;--o:0.0%;--i:4"><span class="hc-one"></span><span class="hc-core"></span></div><div class="hc-bar" style="--c:61.7%;--o:0.0%;--i:5"><span class="hc-one"></span><span class="hc-core"></span></div><div class="hc-bar" style="--c:50.8%;--o:0.0%;--i:6"><span class="hc-one"></span><span class="hc-core"></span></div><div class="hc-bar" style="--c:54.8%;--o:0.0%;--i:7"><span class="hc-one"></span><span class="hc-core"></span></div><div class="hc-bar" style="--c:49.4%;--o:0.0%;--i:8"><span class="hc-one"></span><span class="hc-core"></span></div><div class="hc-bar" style="--c:47.5%;--o:0.0%;--i:9"><span class="hc-one"></span><span class="hc-core"></span></div><div class="hc-bar" style="--c:50.6%;--o:43.8%;--i:10"><span class="hc-one"></span><span class="hc-core"></span></div><div class="hc-bar" style="--c:52.6%;--o:0.0%;--i:11"><span class="hc-one"></span><span class="hc-core"></span></div></div>
+      <div class="hc-axis" aria-hidden="true"><span>Dec</span><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span></div>
+      <figcaption id="hc-cap">Average month 3,729. March and October include big one-off purchases.</figcaption>
+    </figure>
   </section>
 
   <section class="band">
     <h2>Why a clerk?</h2>
     <p>A clerk kept the ledger: every payment written down, checked against the totals and filed where it belonged. The Clerk's Ledger does that job for your household, and asks you only when it is unsure.</p>
+  </section>
+
+
+  <section class="wide" id="why-items">
+    <h2>Why track every item</h2>
+    <p class="narrow">A bank statement tells you where you paid. It doesn't tell you what you bought. The Clerk's Ledger joins the two, and keeps doing it every month.</p>
+    <div class="benefits">
+      <article class="benefit reveal">
+        <h3>Every item, not just every payment</h3>
+        <p>Receipts from your email split each card payment into the things you bought, each in its own category. One online order can be part clothes, part gift and part household, and it is counted that way.</p>
+        <div class="split" aria-label="Example: one payment split into its items">
+          <div class="split-pay"><span>Online marketplace</span><b>46.98</b></div>
+          <div class="split-item" style="--d:.15s"><span>Plain T-shirt</span><i>Clothes</i><b>9.50</b></div>
+          <div class="split-item" style="--d:.45s"><span>Scented candle</span><i>Gifts</i><b>14.00</b></div>
+          <div class="split-item" style="--d:.75s"><span>Storage jars</span><i>Home</i><b>13.99</b></div>
+          <div class="split-item" style="--d:1.05s"><span>Hand cream</span><i>Health</i><b>9.49</b></div>
+        </div>
+      </article>
+      <article class="benefit reveal">
+        <h3>A complete record, month after month</h3>
+        <p>Every payment from every account goes in. Nothing is sampled or skipped, and each statement is checked against its own balance. After a year you can see how the price of your usual shop has moved, which subscriptions have crept up, and what a category really costs you.</p>
+        <div class="trend" aria-label="Example: a category rising steadily over twelve months">
+          <i style="--v:38%;--d:.05s"></i><i style="--v:41%;--d:.1s"></i><i style="--v:40%;--d:.15s"></i><i style="--v:46%;--d:.2s"></i><i style="--v:49%;--d:.25s"></i><i style="--v:52%;--d:.3s"></i><i style="--v:51%;--d:.35s"></i><i style="--v:58%;--d:.4s"></i><i style="--v:63%;--d:.45s"></i><i style="--v:66%;--d:.5s"></i><i style="--v:72%;--d:.55s"></i><i style="--v:78%;--d:.6s"></i>
+        </div>
+      </article>
+      <article class="benefit reveal">
+        <h3>Only real spending is counted</h3>
+        <p>Some money leaves your account without being spent. The Clerk's Ledger finds it and leaves it out, so the monthly total is what you spent and nothing is counted twice.</p>
+        <ul class="excluded">
+          <li>Transfers between your own accounts</li>
+          <li>Credit card repayments</li>
+          <li>Work expenses you were repaid</li>
+          <li>Refunds, taken off the original purchase</li>
+          <li>Money friends paid you back</li>
+        </ul>
+      </article>
+      <article class="benefit reveal">
+        <h3>With or without the big one-offs</h3>
+        <p>A new boiler or a car can swamp a year of figures. One switch leaves big one-off purchases out, so you can see the everyday trend, and puts them back when you want the full picture. The chart at the top of this page shows the difference.</p>
+        <h3 class="second">Paper receipts too</h3>
+        <p>Bought something in a shop? Photograph the receipt into a Claude chat on your phone, and its items can be added to the matching payment.</p>
+      </article>
+    </div>
   </section>
 
   <section>
