@@ -208,3 +208,6 @@ p.narrow{max-width:70ch}
 .js .reveal.in .split-item,.js .reveal.in .excluded li{opacity:1;transform:none;transition:opacity .45s ease var(--d,0s),transform .45s ease var(--d,0s)}
 .js .reveal.in .trend i{transform:scaleY(1);transition:transform .6s cubic-bezier(.2,.7,.2,1) var(--d,0s)}
 .js .reveal.in .excluded li:nth-child(2){--d:.12s}.js .reveal.in .excluded li:nth-child(3){--d:.24s}.js .reveal.in .excluded li:nth-child(4){--d:.36s}.js .reveal.in .excluded li:nth-child(5){--d:.48s}
+@media (max-width:639px){
+  header.site .site-in{padding:14px 20px 10px;gap:8px 16px}
+}
